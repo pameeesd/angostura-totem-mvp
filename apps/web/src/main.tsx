@@ -11,9 +11,15 @@ import './styles/tokens.css'
 import './styles/global.css'
 import App from './App'
 import RegistroApp from './registro/RegistroApp'
+import AdminApp from './admin/AdminApp'
 
-// Dos aplicaciones en un mismo proyecto: el tótem (/) y el formulario de registro para emprendedores (/registro),
-// que se abre desde cualquier dispositivo (por QR o enlace).
-const isRegistro = location.pathname.replace(/\/+$/, '').endsWith('/registro')
+// Tres aplicaciones en un mismo proyecto: el tótem (/), el formulario de registro para emprendedores (/registro)
+// y el panel del guía (/admin). Las dos últimas se abren desde cualquier dispositivo.
+const path = location.pathname.replace(/\/+$/, '')
+const Root = path.endsWith('/registro') ? RegistroApp : path.endsWith('/admin') ? AdminApp : App
 
-createRoot(document.getElementById('root')!).render(<StrictMode>{isRegistro ? <RegistroApp /> : <App />}</StrictMode>)
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Root />
+  </StrictMode>,
+)

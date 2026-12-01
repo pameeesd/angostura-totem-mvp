@@ -4,7 +4,8 @@ Sistema turístico del Centro de Visitantes Angostura (Quilaco y Santa Bárbara)
 
 - **Tótem táctil** (`/`): mapa interactivo, catálogo de pymes, fichas y asistente Kivar. Pantalla horizontal 16:9 de 43".
 - **Formulario de registro de pymes** (`/registro`): se abre desde cualquier dispositivo (QR o enlace), en español e inglés.
-- _Panel de administración del guía y backend (Django + DRF + PostgreSQL): pendientes._
+- **Panel del guía** (`/admin`): bandeja de solicitudes, revisión y dictamen (aprobar, observar, rechazar), edición directa e historial.
+- _Backend (Django + DRF + PostgreSQL): pendiente._
 
 Los requisitos y decisiones están en [`docs/`](docs/) (empieza por [`docs/requisitos.md`](docs/requisitos.md)).
 
@@ -23,7 +24,7 @@ cp .env.example .env.local      # en Windows PowerShell: Copy-Item .env.example 
 npm run dev
 ```
 
-Abre `http://localhost:5173/` (tótem) o `http://localhost:5173/registro` (formulario).
+Abre `http://localhost:5173/` (tótem), `http://localhost:5173/registro` (formulario) o `http://localhost:5173/admin` (panel del guía).
 
 ## Clave de MapTiler (obligatoria)
 
@@ -65,6 +66,8 @@ En el tótem real, `VITE_REGISTRO_URL` debe ser una dirección accesible desde e
 - **Datos del tótem**: los lugares son de ejemplo (`apps/web/src/data/places.ts`) y la ubicación del tótem es provisional.
 - **Formulario de registro**: el envío y la sugerencia de IA son simulados (`apps/web/src/registro/services.ts`);
   las fotos no se suben. Para probar sus errores: `?envio=error` y `?ia=error` en la URL.
+- **Panel del guía**: el inicio de sesión acepta cualquier correo y contraseña, y las solicitudes (datos ficticios) se guardan en el navegador
+  (`apps/web/src/admin/store.ts`). No hay seguridad real ni envío de correos hasta conectar el backend. «Restablecer demo» vuelve a los datos iniciales.
 - **QR de las fichas** del tótem: ilustrativo (falta el enlace real de cada ficha).
 
 ## Estructura
@@ -73,6 +76,7 @@ En el tótem real, `VITE_REGISTRO_URL` debe ser una dirección accesible desde e
 apps/web/           Front React + TypeScript + Vite
   src/screens, components, hooks, i18n   Tótem
   src/registro/                          Formulario de registro de pymes
+  src/admin/                             Panel del guía
   src/assets, backgrounds, data          Imágenes y GeoJSON
   public/map/pins                        Íconos de categorías
 docs/               Requisitos, arquitectura, decisiones y guía de interacción táctil

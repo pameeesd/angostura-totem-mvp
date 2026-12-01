@@ -2,7 +2,7 @@
 const clean = (v: string) => v.replace(/[^0-9kK]/g, '').toUpperCase()
 
 /** Dígito verificador (módulo 11) de un cuerpo numérico de RUT. */
-function dv(body: string) {
+export function rutDv(body: string) {
   let sum = 0
   let mul = 2
   for (let i = body.length - 1; i >= 0; i--) {
@@ -21,7 +21,7 @@ export function checkRut(v: string): RutResult {
   if (!c) return 'empty'
   if (c.length < 8 || c.length > 9 || !/^\d+[0-9K]$/.test(c)) return 'format'
   const body = c.slice(0, -1)
-  return dv(body) === c.slice(-1) ? 'ok' : 'dv'
+  return rutDv(body) === c.slice(-1) ? 'ok' : 'dv'
 }
 
 /** 76543210-3 → 76.543.210-3 */
