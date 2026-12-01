@@ -1,0 +1,118 @@
+.reposo {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  cursor: pointer;
+  background: #0b2a3a;
+}
+.r-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  /* máscara: menos vibrante para que resalten Kivar y el botón */
+  filter: saturate(0.72) brightness(0.82) contrast(0.95);
+  transition: opacity 2.4s ease;
+}
+.r-bg.on {
+  opacity: 1;
+  animation: kenburns 12s ease-out forwards;
+}
+@keyframes kenburns {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.1); }
+}
+.r-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(8, 40, 60, 0) 30%, rgba(8, 30, 45, 0.45) 100%),
+    linear-gradient(180deg, rgba(10, 50, 80, 0.3) 0%, rgba(10, 50, 80, 0.12) 40%, rgba(5, 25, 40, 0.4) 100%);
+}
+.r-logo {
+  position: absolute;
+  top: 34px;
+  left: 48px;
+  height: 120px;
+  z-index: 2;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+}
+.r-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.08) 100%);
+  backdrop-filter: blur(24px) saturate(130%);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 16px 40px -6px rgba(0, 0, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.15),
+    inset 0 6px 10px rgba(255, 255, 255, 0.6), inset 0 -8px 16px rgba(0, 0, 0, 0.18);
+  font: 800 40px/1.12 var(--font-title);
+  color: var(--white);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  animation: breathe 4s ease-in-out infinite;
+}
+.r-btn::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 55%;
+  height: 18%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 60%);
+  filter: blur(4px);
+  pointer-events: none;
+}
+.r-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  animation: halo 4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes breathe {
+  50% { transform: translate(-50%, -50%) scale(1.035); }
+}
+@keyframes halo {
+  0% { transform: scale(1); opacity: 0.8; }
+  70%, 100% { transform: scale(1.35); opacity: 0; }
+}
+.r-btn span { position: relative; }
+
+/* Kivar sentado, en espejo (mira al centro); un fotograma visible a la vez */
+.r-kivar {
+  position: absolute;
+  left: 1315px;
+  top: 552px;
+  width: 660px;
+  height: 616px;
+  z-index: 3;
+  pointer-events: none;
+  transform: scaleX(-1);
+  filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.45));
+}
+.r-kivar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.r-kivar img.on { visibility: visible; }

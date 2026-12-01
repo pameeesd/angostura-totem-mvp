@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Fondo «Ventana al valle» (SCRUM-20). Sin colina: el primer plano es pasto-colina.png. Cada <g id> se importa en Figma como una capa con ese nombre. -->
+  <defs>
+    <linearGradient id="grad-cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1EA7F0"/>
+      <stop offset="0.55" stop-color="#4FC3F7"/>
+      <stop offset="1" stop-color="#B3E5FC"/>
+    </linearGradient>
+    <linearGradient id="grad-cordillera" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8CCBE8"/>
+      <stop offset="1" stop-color="#B6E2F2"/>
+    </linearGradient>
+    <linearGradient id="grad-cerros" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5FAE9A"/>
+      <stop offset="1" stop-color="#86C6A5"/>
+    </linearGradient>
+    <filter id="blur-nube" x="-50%" y="-100%" width="200%" height="300%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <g id="cielo">
+    <rect width="1920" height="1080" fill="url(#grad-cielo)"/>
+  </g>
+
+  <g id="nubes" fill="#FFFFFF" filter="url(#blur-nube)">
+    <rect id="nube-1" x="760" y="120" width="320" height="70" rx="35" opacity="0.75"/>
+    <rect id="nube-2" x="1560" y="250" width="260" height="56" rx="28" opacity="0.75"/>
+    <rect id="nube-3" x="1080" y="60" width="200" height="44" rx="22" opacity="0.45"/>
+  </g>
+
+  <g id="cordillera">
+    <path id="cordillera-picos" d="M0 720 L140 600 L230 650 L380 520 L470 590 L600 500 L720 610 L860 540 L1000 640 L1140 520 L1260 600 L1380 470 L1500 560 L1620 480 L1760 580 L1920 500 L1920 1080 L0 1080 Z" fill="url(#grad-cordillera)"/>
+    <path id="nieve" d="M1380 470 L1420 505 L1400 510 L1440 530 L1500 560 L1470 520 Z M1620 480 L1660 512 L1640 516 L1700 545 L1660 505 Z M1140 520 L1175 552 L1158 556 L1200 568 Z" fill="#FFFFFF" opacity="0.85"/>
+  </g>
+
+  <g id="cerros">
+    <path id="cerros-medios" d="M0 860 C 200 760, 380 800, 560 760 S 900 700, 1100 770 S 1500 690, 1700 740 S 1880 720, 1920 730 L1920 1080 L0 1080 Z" fill="url(#grad-cerros)"/>
+  </g>
+</svg>

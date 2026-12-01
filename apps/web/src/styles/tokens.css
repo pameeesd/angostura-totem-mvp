@@ -1,0 +1,25 @@
+:root {
+  --sky-top: #1ea7f0;
+  --sky-mid: #4fc3f7;
+  --sky-low: #b3e5fc;
+  --sun: #ffc107;
+  --action: #0a6fae; /* 5,4:1 con blanco (WCAG AA) */
+  --ink: #0f2a3d;
+  --ink-soft: #3d5a6c;
+  --white: #ffffff;
+
+  --glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.14) 100%);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-dark: linear-gradient(135deg, rgba(10, 50, 80, 0.46), rgba(10, 50, 80, 0.54));
+  --glass-shadow: 0 18px 48px rgba(6, 60, 100, 0.22), inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -6px 14px rgba(6, 60, 100, 0.1);
+
+  --cat-comida: #ff7043;
+  --cat-hospedaje: #7e57c2;
+  --cat-aventura: #0288d1;
+  --cat-artesania: #c2185b;
+  --cat-naturaleza: #2e7d32;
+
+  --font-title: 'Asap', sans-serif;
+  --font-body: 'Montserrat', 'Segoe UI', sans-serif;
+}
