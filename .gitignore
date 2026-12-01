@@ -1,0 +1,27 @@
+# Dependencias y compilaciones
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# Secretos y configuración local (la clave de MapTiler va en apps/web/.env.local)
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# Instrucciones locales para el asistente (no se publican)
+AGENTS.md
+GEMINI.md
+
+# Herramientas locales
+.claude
+.idea/
+.vscode/settings.json
+.DS_Store
+Thumbs.db
+tmp/
+.cache/

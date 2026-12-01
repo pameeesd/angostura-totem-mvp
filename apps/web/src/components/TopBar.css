@@ -1,0 +1,43 @@
+.topbar-left {
+  position: absolute;
+  top: 34px;
+  left: 48px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.logo {
+  height: 104px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
+}
+.pyme {
+  position: absolute;
+  top: 34px;
+  right: 48px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 28px 12px 12px;
+  border-radius: 28px;
+  color: var(--white);
+  cursor: pointer;
+  background: var(--glass-dark);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.pyme .qr {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: var(--white);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.pyme .qr svg { width: 48px; height: 48px; }
+.pyme strong { display: block; font: 800 26px/1.1 var(--font-title); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.pyme span { font: 600 20px var(--font-body); opacity: 0.95; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+/* Con la ficha abierta, la píldora se oculta (el panel la cubre) */
+.pyme { transition: opacity 0.3s; }
+.pyme.off { opacity: 0; pointer-events: none; }

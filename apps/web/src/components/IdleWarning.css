@@ -1,0 +1,59 @@
+.idle {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 35, 55, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s, visibility 0.35s;
+}
+.idle.on { opacity: 1; visibility: visible; }
+.idle-card {
+  width: 640px;
+  padding: 44px 48px 40px;
+  border-radius: 44px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 40px 90px rgba(4, 30, 50, 0.45);
+  transform: translateY(20px) scale(0.96);
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.idle.on .idle-card { transform: none; }
+.idle-ring { position: relative; width: 190px; height: 190px; margin: 0 auto 18px; }
+.idle-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.idle-ring circle { fill: none; stroke-width: 12; }
+.idle-ring .track { stroke: #e3f2fb; }
+.idle-ring .prog { stroke: var(--sky-top); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.idle-ring img {
+  position: absolute;
+  inset: 26px;
+  width: calc(100% - 52px);
+  height: calc(100% - 52px);
+  border-radius: 50%;
+  border: 5px solid var(--sun);
+  object-fit: cover;
+  background: var(--white);
+}
+.idle-num {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--action);
+  color: var(--white);
+  font: 800 38px var(--font-title);
+  border: 5px solid var(--white);
+  box-shadow: 0 8px 18px rgba(6, 60, 100, 0.3);
+}
+.idle-card h2 { font: 800 46px var(--font-title); color: var(--ink); }
+.idle-card p { margin-top: 8px; font: 500 22px/1.4 var(--font-body); color: var(--ink-soft); }
+.idle-card .btn { margin-top: 28px; width: 100%; height: 88px; }

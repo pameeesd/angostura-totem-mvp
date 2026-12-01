@@ -1,0 +1,78 @@
+/* Encabezado de sección: placa de vidrio oscuro (texto blanco ≥ 4,5:1) + subtítulo */
+.sec-head { margin-bottom: 30px; }
+.sec-title {
+  display: inline-block;
+  padding: 8px 34px 12px;
+  border-radius: 999px;
+  font: 800 50px/1.15 var(--font-title);
+  color: var(--white);
+  background: var(--plate, rgba(10, 50, 80, 0.62));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 10px 26px rgba(6, 40, 70, 0.22);
+}
+.sec-sub { margin: 14px 0 0 8px; font: 600 24px var(--font-body); color: var(--ink); }
+
+/* Sección 2: el parque (azul oscuro sobre el cielo) */
+.s-park { position: relative; z-index: 6; min-height: 1000px; padding: 200px 120px 120px; --plate: rgba(10, 50, 80, 0.62); }
+.park-card { width: 100%; padding: 50px 70px 56px; border-radius: 44px; }
+.park-card p.t { margin-top: 22px; font: 500 27px/1.6 var(--font-body); color: #24485c; }
+.park-card p.t:first-child { margin-top: 0; }
+
+/* Sección 3: listado de pymes (verde oscuro sobre el verde) */
+.s-pymes {
+  position: relative;
+  z-index: 6;
+  min-height: 1080px;
+  padding: 240px 120px 220px;
+  background: linear-gradient(180deg, rgba(134, 198, 165, 0) 0, #86c6a5 220px, #7dbe9b 100%);
+  --plate: rgba(30, 90, 60, 0.62);
+}
+/* Espacio extra al final para poder subir el buscador y ver los resultados sobre el teclado */
+.s-pymes.kb-open { padding-bottom: 760px; }
+
+.search { display: flex; align-items: center; gap: 14px; width: 700px; height: 84px; padding: 0 28px 0 34px; border-radius: 999px; }
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: 600 26px var(--font-body);
+  color: var(--ink);
+  user-select: text;
+}
+.search input::placeholder { color: rgba(15, 42, 61, 0.72); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search svg { width: 36px; height: 36px; color: var(--ink); flex: none; }
+.search-clear { width: 52px; height: 52px; border-radius: 50%; background: rgba(15, 42, 61, 0.1); color: var(--ink); font: 800 22px var(--font-title); display: none; }
+.search.has-q .search-clear { display: block; }
+.search.kb-focus { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.75), 0 12px 30px rgba(6, 60, 100, 0.25); }
+
+.plist {
+  margin-top: 30px;
+  border-radius: 40px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 24px 60px rgba(20, 80, 50, 0.22);
+}
+.prow, .phead { display: grid; grid-template-columns: 2.1fr 1.35fr 2fr 1.6fr 56px; align-items: center; gap: 24px; padding: 0 36px; }
+.phead { height: 64px; font: 700 18px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: #4f6b7c; border-bottom: 1.5px solid #e6eef3; }
+.pcat { display: flex; align-items: center; gap: 14px; padding: 18px 36px 14px; background: #f4f9fb; border-top: 1.5px solid #e6eef3; }
+.pcat svg { width: 52px; height: auto; }
+.pcat b { font: 800 27px var(--font-title); color: var(--c); }
+.pcat small { font: 600 20px var(--font-body); color: #4f6b7c; }
+.prow { min-height: 98px; border-top: 1px solid #eef3f6; cursor: pointer; transition: background 0.15s; }
+.prow:active, .prow.sel { background: #e8f6fe; }
+.prow .pn { font: 700 25px var(--font-title); color: var(--ink); }
+.prow .pc { justify-self: start; padding: 7px 16px; border-radius: 999px; border: 2px solid var(--c); color: var(--c); font: 700 20px var(--font-title); white-space: nowrap; }
+.prow .pd { display: flex; align-items: center; gap: 8px; font: 500 21px/1.35 var(--font-body); color: var(--ink-soft); }
+.prow .pd svg { width: 22px; height: 22px; flex: none; color: #e2581e; }
+.prow .picons { margin-top: 0; }
+.prow .go { justify-self: end; width: 48px; height: 48px; border-radius: 50%; background: var(--action); color: var(--white); display: grid; place-items: center; }
+.prow .go svg { width: 24px; height: 24px; }
+.pempty { padding: 56px 36px; text-align: center; font: 600 22px var(--font-body); color: var(--ink-soft); }
+.plist-note { margin-top: 18px; font: 600 21px var(--font-body); color: rgba(15, 42, 61, 0.9); }

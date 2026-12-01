@@ -1,0 +1,4 @@
+.picons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.picons span { width: 46px; height: 46px; border-radius: 50%; background: #eef5f9; color: var(--ink); display: grid; place-items: center; }
+.picons svg { width: 22px; height: 22px; }
+.picons em { font: 500 20px var(--font-body); color: #5d7889; font-style: normal; }

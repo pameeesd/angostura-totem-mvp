@@ -1,0 +1,24 @@
+.lang {
+  display: flex;
+  padding: 6px;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--glass-dark);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.lang button {
+  font: 700 22px var(--font-title);
+  min-width: 76px;
+  height: 56px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--white);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: background 0.25s, color 0.25s;
+}
+.lang button.on {
+  background: var(--white);
+  color: var(--action);
+  text-shadow: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
