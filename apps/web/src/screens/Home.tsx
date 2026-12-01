@@ -133,7 +133,7 @@ export default function Home({ activeCat, onSetCat, selected, onSelect, query, o
       </div>
       {/* Franja que da legibilidad a la barra superior cuando hay scroll */}
       <div className={`top-fade${scrolled ? ' on' : ''}`} />
-      <TopBar hidden={selected !== null} />
+      <TopBar hidden={selected !== null} session={session} />
       <PlaceSheet place={selected !== null ? PLACES[selected] : null} onClose={() => onSelect(null)} />
       <ChatBot session={session} fichaOpen={selected !== null} kbOpen={kbOpen} onPickCat={setCat} onShowPlace={showPlace} />
       <OfflineNotice />

@@ -23,6 +23,8 @@
   border-radius: 28px;
   color: var(--white);
   cursor: pointer;
+  text-align: left;
+  font: inherit;
   background: var(--glass-dark);
   border-color: rgba(255, 255, 255, 0.55);
 }
@@ -35,7 +37,10 @@
   place-items: center;
   color: var(--ink);
 }
-.pyme .qr svg { width: 48px; height: 48px; }
+.pyme .qr { padding: 3px; }
+.pyme .qr svg { display: block; width: 100%; height: 100%; }
+.pyme-text { display: flex; flex-direction: column; }
+.pyme:active { transform: scale(0.98); }
 .pyme strong { display: block; font: 800 26px/1.1 var(--font-title); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 .pyme span { font: 600 20px var(--font-body); opacity: 0.95; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
 /* Con la ficha abierta, la píldora se oculta (el panel la cubre) */
