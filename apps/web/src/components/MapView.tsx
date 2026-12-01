@@ -3,7 +3,7 @@ import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useI18n, type TextKey } from '../i18n'
 import { CATS, catById, pinUrl, type CatId } from '../data/categories'
-import { PLACES, TOTEM } from '../data/places'
+import { COMUNA_STYLE, PLACES, TOTEM } from '../data/places'
 import { loadContorno, updateClip, type Contorno } from '../lib/mapClip'
 import avatar from '../assets/assistant/kivar-avatar.webp'
 import './MapView.css'
@@ -35,6 +35,9 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
   const { t, lang } = useI18n()
   const glRef = useRef<HTMLDivElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
+  const outsideRef = useRef<SVGPathElement>(null)
+  const borderRefs = useRef<(SVGPathElement | null)[]>([])
+  const targets = () => ({ path: pathRef.current, outsideClip: outsideRef.current, borders: borderRefs.current })
   const mapRef = useRef<maplibregl.Map | null>(null)
   const dataRef = useRef<Contorno | null>(null)
   const markers = useRef<maplibregl.Marker[]>([])
@@ -103,7 +106,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
           touchPitch: true,
         })
         mapRef.current = map
-        map.on('render', () => updateClip(map, c, pathRef.current))
+        map.on('render', () => updateClip(map, c, targets()))
         map.on('error', () => fail())
         map.on('load', () => {
           done = true
@@ -119,7 +122,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
           })
           map.setMinZoom(map.getZoom() - 0.25)
           addMarkers(map)
-          updateClip(map, c, pathRef.current)
+          updateClip(map, c, targets())
           setBase(PLACES.length ? null : 'empty')
           setReady(true)
         })
@@ -129,7 +132,8 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
     function addMarkers(map: maplibregl.Map) {
       // «Usted está aquí»
       const hereEl = document.createElement('div')
-      hereEl.style.cssText = 'width:0;height:0'
+      // z-index 20: «Usted está aquí» queda por encima de los pines (3; el seleccionado 10)
+      hereEl.style.cssText = 'width:0;height:0;z-index:20'
       hereEl.innerHTML =
         '<div class="here"><div class="ring"></div><div class="ring r2"></div><div class="core"></div><div class="label"></div></div>'
       hereLabel.current = hereEl.querySelector('.label')
@@ -206,7 +210,16 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
       <div className="map">
         <div className="gl" ref={glRef} />
         <svg className="silueta">
-          <path ref={pathRef} />
+          <defs>
+            <clipPath id="silueta-fuera"><path ref={outsideRef} clipRule="evenodd" /></clipPath>
+          </defs>
+          {/* Borde de cada comuna: solo por fuera de la silueta (se recorta con la silueta invertida) */}
+          <g clipPath="url(#silueta-fuera)">
+            {COMUNA_STYLE.map((c, i) => (
+              <path key={c.name} className="borde" stroke={c.color} ref={(el) => { borderRefs.current[i] = el }} />
+            ))}
+          </g>
+          <path className="contorno" ref={pathRef} />
         </svg>
 
         <div className={`map-state${kind ? ' on' : ''}${kind === 'loading' || kind === 'error' ? ' dim' : ''}`} aria-live="polite">
@@ -238,17 +251,25 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
           )}
         </div>
 
+        <ul className="comuna-legend" aria-label={t('comunaLegend')}>
+          {COMUNA_STYLE.map((c) => (
+            <li key={c.name}><span className="swatch" style={{ background: c.color }} />{c.name}</li>
+          ))}
+        </ul>
+
         <div className="map-ctrl">
           <button className={`ctrl${is3d ? ' on' : ''}`} aria-label={t('view3d')} aria-pressed={is3d} onClick={() => set3d(!is3d)}>
             <span className="t3d">3D</span>
           </button>
           <button className="ctrl" aria-label={t('zoomIn')} onClick={() => mapRef.current?.zoomIn()}>+</button>
           <button className="ctrl" aria-label={t('zoomOut')} onClick={() => mapRef.current?.zoomOut()}>−</button>
-          <button className="ctrl" aria-label={t('homeView')} onClick={goHome}>
+          {/* H4: el ícono solo no se entendía; ahora lleva texto */}
+          <button className="ctrl wide" aria-label={t('homeView')} onClick={goHome}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
             </svg>
+            <span>{t('homeLabel')}</span>
           </button>
         </div>
       </div>

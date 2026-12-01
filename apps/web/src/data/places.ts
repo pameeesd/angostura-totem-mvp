@@ -84,3 +84,9 @@ export const PLACES: Place[] = [
 
 /** Ubicación fija del tótem: PROVISIONAL hasta confirmar su lugar físico (SCRUM-18). */
 export const TOTEM = { lat: -37.672, lng: -72.005 }
+
+/** Color del borde de cada comuna en el mapa y en su leyenda. `match`: inicio del nombre normalizado en el GeoJSON. */
+export const COMUNA_STYLE = [
+  { name: 'Santa Bárbara', match: 'santa', color: '#F59E0B' },
+  { name: 'Quilaco', match: 'quilaco', color: '#D81B60' },
+]

@@ -1,5 +1,6 @@
 .lang {
   display: flex;
+  align-items: center;
   padding: 6px;
   gap: 4px;
   border-radius: 999px;
@@ -8,8 +9,9 @@
 }
 .lang button {
   font: 700 22px var(--font-title);
-  min-width: 76px;
-  height: 56px;
+  min-width: 112px;
+  padding: 0 18px;
+  height: 66px;
   border-radius: 999px;
   background: transparent;
   color: var(--white);
@@ -22,3 +24,4 @@
   text-shadow: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
+.lang-globe { width: 32px; height: 32px; margin: 0 6px 0 10px; color: var(--white); flex: none; }

@@ -112,3 +112,32 @@
   mask-composite: intersect;
   pointer-events: none;
 }
+
+/* H1: señal de scroll (abajo al centro, sobre el borde del mapa) */
+.scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding: 0 28px 0 34px;
+  border-radius: 999px;
+  background: rgba(10, 50, 80, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  color: var(--white);
+  font: 700 22px var(--font-title);
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%) translateY(20px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.scroll-cue.on { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+.scroll-cue svg { width: 30px; height: 30px; animation: cue-bounce 1.6s ease-in-out infinite; }
+@keyframes cue-bounce { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(5px); } }

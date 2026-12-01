@@ -7,19 +7,20 @@ import '@fontsource/montserrat/400.css'
 import '@fontsource/montserrat/500.css'
 import '@fontsource/montserrat/600.css'
 import '@fontsource/montserrat/700.css'
-import './styles/tokens.css'
-import './styles/global.css'
-import App from './App'
-import RegistroApp from './registro/RegistroApp'
-import AdminApp from './admin/AdminApp'
 
 // Tres aplicaciones en un mismo proyecto: el tótem (/), el formulario de registro para emprendedores (/registro)
-// y el panel del guía (/admin). Las dos últimas se abren desde cualquier dispositivo.
+// y el panel del guía (/admin). Cada una se carga por separado (con sus propios estilos) para que no se pisen.
 const path = location.pathname.replace(/\/+$/, '')
-const Root = path.endsWith('/registro') ? RegistroApp : path.endsWith('/admin') ? AdminApp : App
+const load = path.endsWith('/registro')
+  ? () => import('./registro/RegistroApp')
+  : path.endsWith('/admin')
+    ? () => import('./admin/AdminApp')
+    : () => import('./App')
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
-)
+load().then(({ default: Root }) => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  )
+})

@@ -5,6 +5,7 @@
   --warn: #8a5a00; --warn-bg: #fff4d6; --ok: #1d6b3a; --ok-bg: #e3f4e8;
   font-family: 'Montserrat', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.55; color: var(--ink); user-select: text;
 }
+body { margin: 0; }
 :where(.adm, .adm-login) *, :where(.adm, .adm-login) *::before, :where(.adm, .adm-login) *::after { box-sizing: border-box; }
 :where(.adm, .adm-login) :is(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
 :where(.adm) :is(ul, ol) { list-style: none; }

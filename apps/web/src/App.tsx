@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import './styles/tokens.css'
+import './styles/global.css'
 import Stage from './components/Stage'
 import Reposo from './components/Reposo'
 import IdleWarning from './components/IdleWarning'

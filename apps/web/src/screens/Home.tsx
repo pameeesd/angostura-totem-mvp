@@ -9,6 +9,7 @@ import PlaceSheet from '../components/PlaceSheet'
 import ParkSection from '../components/ParkSection'
 import PymesSection from '../components/PymesSection'
 import OnScreenKeyboard from '../components/OnScreenKeyboard'
+import { useI18n } from '../i18n'
 import { PLACES } from '../data/places'
 import type { CatId } from '../data/categories'
 import sun from '../assets/illustrations/sun-glasses.png'
@@ -31,6 +32,7 @@ interface Props {
 
 /** Pantalla principal: mapa con filtros, parque y listado de pymes, sobre el paisaje. */
 export default function Home({ activeCat, onSetCat, selected, onSelect, query, onQuery, session }: Props) {
+  const { t } = useI18n()
   const scrollerRef = useRef<HTMLDivElement>(null)
   const pymesRef = useRef<HTMLElement>(null)
   const searchRef = useRef<HTMLLabelElement>(null)
@@ -89,6 +91,9 @@ export default function Home({ activeCat, onSetCat, selected, onSelect, query, o
     mapRef.current?.flyTo(PLACES[i].lng, PLACES[i].lat)
   }
 
+  // Señal «baja para ver más»: lleva a la sección del parque (un pantallazo hacia abajo)
+  const scrollDown = () => scrollerRef.current?.scrollTo({ top: 1000, behavior: 'smooth' })
+
   const goList = () => {
     const sc = scrollerRef.current, py = pymesRef.current
     if (sc && py) sc.scrollTo({ top: py.offsetTop - 40, behavior: 'smooth' })
@@ -131,9 +136,14 @@ export default function Home({ activeCat, onSetCat, selected, onSelect, query, o
           />
         </div>
       </div>
+      {/* H1: señal de que la página sigue hacia abajo (desaparece al hacer scroll) */}
+      <button className={`scroll-cue${!scrolled && selected === null ? ' on' : ''}`} onClick={scrollDown} tabIndex={scrolled ? -1 : 0} aria-hidden={scrolled}>
+        <span>{t('scrollCue')}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
       {/* Franja que da legibilidad a la barra superior cuando hay scroll */}
       <div className={`top-fade${scrolled ? ' on' : ''}`} />
-      <TopBar hidden={selected !== null} session={session} />
+      <TopBar hidden={selected !== null} session={session} onSearch={openKb} searchHidden={scrolled} />
       <PlaceSheet place={selected !== null ? PLACES[selected] : null} onClose={() => onSelect(null)} />
       <ChatBot session={session} fichaOpen={selected !== null} kbOpen={kbOpen} onPickCat={setCat} onShowPlace={showPlace} />
       <OfflineNotice />

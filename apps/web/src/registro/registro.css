@@ -17,7 +17,7 @@
   --err-bg: #fdf0ee;
   --shadow: 0 8px 24px rgba(13, 59, 51, 0.06);
 
-  min-height: 100%;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--cream);
@@ -27,6 +27,7 @@
   line-height: 1.6;
   user-select: text;
 }
+body { margin: 0; }
 .reg *, .reg *::before, .reg *::after { box-sizing: border-box; }
 .reg h1, .reg h2, .reg h3, .reg p, .reg ol { margin: 0; padding: 0; }
 .reg ol { list-style: none; }
