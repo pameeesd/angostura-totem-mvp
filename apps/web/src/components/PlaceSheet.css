@@ -31,11 +31,13 @@
     linear-gradient(160deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.12) 100%),
     var(--c);
 }
+.f-hero.con-fotos { height: 330px; }
 .f-hero .badge { width: 170px; height: auto; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.25)); }
 .f-hero .tag {
   position: absolute;
+  z-index: 1;
   left: 24px;
-  bottom: 20px;
+  bottom: 24px;
   padding: 8px 18px;
   border-radius: 999px;
   background: var(--white);
@@ -44,8 +46,9 @@
 }
 .f-hero .sample {
   position: absolute;
+  z-index: 1;
   right: 24px;
-  bottom: 22px;
+  bottom: 26px;
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(15, 42, 61, 0.7);
@@ -54,6 +57,7 @@
 }
 .f-close {
   position: absolute;
+  z-index: 1;
   top: 20px;
   right: 20px;
   width: 72px;
@@ -72,9 +76,6 @@
 .f-loc { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 600 21px var(--font-body); color: var(--ink-soft); }
 .f-loc svg { width: 22px; height: 22px; color: #e2581e; }
 .f-desc { margin-top: 18px; font: 500 21px/1.5 var(--font-body); color: var(--ink-soft); }
-.f-fotos { display: flex; gap: 12px; margin-top: 20px; overflow-x: auto; scroll-snap-type: x mandatory; }
-.f-fotos img { flex: none; width: 100%; height: 280px; object-fit: cover; border-radius: 22px; background: #e6f0f6; scroll-snap-align: start; }
-.f-fotos img:not(:only-child) { width: 86%; }
 .f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
 .f-cell { padding: 16px 18px; border-radius: 20px; background: rgba(255, 255, 255, 0.75); border: 1.5px solid #e6f0f6; }
 .f-cell small { display: block; font: 700 17px var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: #4f6b7c; }
@@ -90,7 +91,7 @@
   background: linear-gradient(135deg, #e9f7fe, #ffffff);
   border: 1.5px solid #d4eefb;
 }
-.f-qr .code { width: 120px; height: 120px; flex: none; border-radius: 16px; background: var(--white); padding: 10px; box-shadow: 0 4px 12px rgba(6, 60, 100, 0.12); }
+.f-qr .code { width: 160px; height: 160px; flex: none; border-radius: 16px; background: var(--white); padding: 10px; box-shadow: 0 4px 12px rgba(6, 60, 100, 0.12); }
 .f-qr .code svg { width: 100%; height: 100%; }
 .f-qr p { font: 600 21px/1.4 var(--font-body); color: var(--ink); }
 .f-qr p span { display: block; margin-top: 4px; font-weight: 500; font-size: 20px; color: var(--ink-soft); }

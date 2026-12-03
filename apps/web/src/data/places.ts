@@ -3,6 +3,15 @@ import type { CatId } from './categories'
 type Bi = { es: string; en: string }
 export type Channel = 'tel' | 'wsp' | 'email' | 'ig' | 'fb' | 'web'
 
+export interface PlaceOferta {
+  kind: 'producto' | 'servicio'
+  name: string
+  /** Precio en CLP */
+  price: number
+  duration: string
+  fotos: string[]
+}
+
 export interface Place {
   /** Id de la ficha en la API (no viene en los datos de demostración) */
   id?: number
@@ -21,6 +30,8 @@ export interface Place {
   redes: Channel[]
   /** Direcciones de las fotos de sus ofertas */
   fotos?: string[]
+  /** Productos y servicios (solo desde la API) */
+  ofertas?: PlaceOferta[]
 }
 
 /**

@@ -61,10 +61,14 @@ class CatalogoSerializer(serializers.ModelSerializer):
     desc = serializers.SerializerMethodField()
     redes = serializers.SerializerMethodField()
     fotos = serializers.SerializerMethodField()
+    ofertas = serializers.SerializerMethodField()
 
     class Meta:
         model = Pyme
-        fields = ['id', 'cat', 'lat', 'lng', 'comuna', 'name', 'horario', 'tel', 'precio', 'desc', 'dir', 'redes', 'fotos']
+        fields = [
+            'id', 'cat', 'lat', 'lng', 'comuna', 'name', 'horario', 'tel', 'precio', 'desc', 'dir', 'redes', 'fotos',
+            'ofertas',
+        ]
 
     def get_horario(self, p: Pyme):
         """None = el tótem muestra «Atención previa reserva» (DEC-30)."""
@@ -94,6 +98,16 @@ class CatalogoSerializer(serializers.ModelSerializer):
 
     def get_fotos(self, p: Pyme):
         return [foto_json(f)['url'] for o in p.ofertas.all() for f in o.fotos.all()]
+
+    def get_ofertas(self, p: Pyme):
+        """Productos y servicios para la ficha que se abre en el teléfono."""
+        return [
+            {
+                'kind': o.tipo, 'name': o.nombre, 'price': o.precio_clp, 'duration': o.duracion,
+                'fotos': [foto_json(f)['url'] for f in o.fotos.all()],
+            }
+            for o in p.ofertas.all()
+        ]
 
     def get_redes(self, p: Pyme):
         r = []
