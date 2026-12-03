@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 import { CATS, pinUrl } from '../data/categories'
-import { PLACES } from '../data/places'
+import { useCatalog } from '../data/catalog'
 import { useI18n } from '../i18n'
 import { matches, norm } from '../lib/search'
 import ChannelIcons from './ChannelIcons'
@@ -23,6 +23,7 @@ const PymesSection = forwardRef<HTMLElement, Props>(function PymesSection(
   ref,
 ) {
   const { t, lang } = useI18n()
+  const { places: PLACES } = useCatalog()
   const q = norm(query)
 
   let total = 0

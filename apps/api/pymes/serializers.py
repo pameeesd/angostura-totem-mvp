@@ -1,0 +1,340 @@
+"""Serializers. Las formas de salida calzan con los tipos que ya usa el frontend:
+
+- `CatalogoSerializer`  → `Place`   (apps/web/src/data/places.ts), lo único público.
+- `SolicitudAdminSerializer` → `Request` (apps/web/src/admin/data.ts), solo para el guía.
+- `SolicitudEntradaSerializer` ← `FormData` (apps/web/src/registro/types.ts), tal como lo envía el formulario.
+"""
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.db import transaction
+from rest_framework import serializers
+
+from . import correos
+from .constantes import (
+    COMUNAS, DIAS_CORTO, Dias, Rubro, dentro_del_bbox, formatear_rut, precio_clp, rut_valido, telefono_valido,
+)
+from .models import Categoria, Oferta, Pyme
+from .servicios import categoria_sugerida, registrar
+
+CANALES = ('tel', 'wsp', 'email', 'ig', 'fb', 'web')
+SEIS_DECIMALES = Decimal('0.000001')
+
+
+def _miles(n: int, sep: str) -> str:
+    return f'{n:,}'.replace(',', sep)
+
+
+def _hhmm(t) -> str:
+    return t.strftime('%H:%M') if t else ''
+
+
+# --------------------------------------------------------------------------------------------
+# Público: catálogo del tótem
+# --------------------------------------------------------------------------------------------
+
+class CategoriaSerializer(serializers.ModelSerializer):
+    id = serializers.CharField(source='slug')
+
+    class Meta:
+        model = Categoria
+        fields = ['id', 'nombre_es', 'nombre_en']
+
+
+class CatalogoSerializer(serializers.ModelSerializer):
+    """Solo datos de atención comercial (RN-05): nunca RUT, correo privado ni datos de revisión."""
+
+    cat = serializers.CharField(source='categoria_id')
+    lat = serializers.FloatField()
+    lng = serializers.FloatField()
+    name = serializers.CharField(source='nombre')
+    dir = serializers.CharField(source='direccion')
+    horario = serializers.SerializerMethodField()
+    tel = serializers.SerializerMethodField()
+    precio = serializers.SerializerMethodField()
+    desc = serializers.SerializerMethodField()
+    redes = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Pyme
+        fields = ['id', 'cat', 'lat', 'lng', 'comuna', 'name', 'horario', 'tel', 'precio', 'desc', 'dir', 'redes']
+
+    def get_horario(self, p: Pyme):
+        """None = el tótem muestra «Atención previa reserva» (DEC-30)."""
+        if not (p.dias and p.hora_desde and p.hora_hasta):
+            return None
+        es, en = DIAS_CORTO.get(Dias(p.dias), (p.get_dias_display(), p.get_dias_display()))
+        rango = f'{_hhmm(p.hora_desde)}–{_hhmm(p.hora_hasta)}'
+        return {
+            'es': f'{es} · {rango}' + (' · previa reserva' if p.previa_reserva else ''),
+            'en': f'{en} · {rango}' + (' · booking required' if p.previa_reserva else ''),
+        }
+
+    def get_tel(self, p: Pyme):
+        return p.telefono or p.whatsapp or None
+
+    def get_precio(self, p: Pyme):
+        """Precio mínimo de la oferta, siempre en CLP (DEC-32)."""
+        precios = [o.precio_clp for o in p.ofertas.all()]
+        if not precios:
+            return {'es': 'Gratuito', 'en': 'Free'}
+        m = min(precios)
+        return {'es': f'Desde ${_miles(m, ".")} CLP', 'en': f'From ${_miles(m, ",")} CLP'}
+
+    def get_desc(self, p: Pyme):
+        # Si el guía aún no revisa la traducción, se muestra el español antes que un texto vacío
+        return {'es': p.descripcion_es, 'en': p.descripcion_en or p.descripcion_es}
+
+    def get_redes(self, p: Pyme):
+        r = []
+        if p.telefono:
+            r.append('tel')
+        if p.whatsapp:
+            r.append('wsp')
+        for c in p.canales_extra or []:
+            if c in CANALES and c not in r:
+                r.append(c)
+        return r
+
+
+# --------------------------------------------------------------------------------------------
+# Público: formulario de registro (POST /api/v1/solicitudes/)
+# --------------------------------------------------------------------------------------------
+
+class OfertaEntradaSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=Oferta.Tipo.choices)
+    name = serializers.CharField(max_length=120)
+    price = serializers.CharField(max_length=20)
+    duration = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
+
+    def validate_price(self, v):
+        n = precio_clp(v)
+        if n is None:
+            raise serializers.ValidationError('Ingresa un precio en CLP mayor que 0.')
+        return n
+
+    def validate(self, attrs):
+        if attrs['kind'] == Oferta.Tipo.SERVICIO and not attrs.get('duration', '').strip():
+            raise serializers.ValidationError({'duration': 'Indica la duración del servicio.'})
+        return attrs
+
+
+class SolicitudEntradaSerializer(serializers.Serializer):
+    """Recibe el `FormData` del formulario tal cual. Repite en el servidor todas las validaciones del front."""
+
+    name = serializers.CharField(max_length=120)
+    rubro = serializers.ChoiceField(choices=Rubro.choices)
+    rut = serializers.CharField(max_length=15)
+    email = serializers.EmailField(max_length=254)
+    phone = serializers.CharField(max_length=25, required=False, allow_blank=True, default='')
+    whatsapp = serializers.CharField(max_length=25, required=False, allow_blank=True, default='')
+    offers = OfertaEntradaSerializer(many=True)
+    days = serializers.ChoiceField(choices=Dias.choices)
+    desde = serializers.TimeField()  # llega como «from» (palabra reservada en Python)
+    hasta = serializers.TimeField()  # llega como «to»
+    byReservation = serializers.BooleanField(required=False, default=False)
+    address = serializers.CharField(max_length=300)
+    comuna = serializers.CharField(max_length=10)
+    lat = serializers.FloatField(min_value=-90, max_value=90)
+    lng = serializers.FloatField(min_value=-180, max_value=180)
+    pinConfirmed = serializers.BooleanField()
+    description = serializers.CharField(max_length=1500, required=False, allow_blank=True, default='')
+    descFromAi = serializers.BooleanField(required=False, default=False)
+
+    def to_internal_value(self, data):
+        if hasattr(data, 'copy'):
+            data = data.copy()
+            if 'from' in data:
+                data['desde'] = data.pop('from')
+            if 'to' in data:
+                data['hasta'] = data.pop('to')
+        return super().to_internal_value(data)
+
+    def validate_name(self, v):
+        v = v.strip()
+        if not v:
+            raise serializers.ValidationError('El nombre es obligatorio.')
+        return v
+
+    def validate_rut(self, v):
+        if not rut_valido(v):
+            raise serializers.ValidationError('El RUT no es válido.')
+        return formatear_rut(v)
+
+    def validate_phone(self, v):
+        if v.strip() and not telefono_valido(v):
+            raise serializers.ValidationError('Usa el formato +56 9 1234 5678.')
+        return v.strip()
+
+    validate_whatsapp = validate_phone
+
+    def validate_offers(self, v):
+        if len(v) < 3:
+            raise serializers.ValidationError('Ingresa al menos 3 productos o servicios.')
+        if len(v) > 30:
+            raise serializers.ValidationError('Máximo 30 productos o servicios.')
+        return v
+
+    def validate_comuna(self, v):
+        if v not in COMUNAS:  # RN-03 / DEC-23
+            raise serializers.ValidationError('Solo se aceptan negocios de Santa Bárbara o Quilaco.')
+        return COMUNAS[v]
+
+    def validate_pinConfirmed(self, v):
+        if not v:  # RF-11
+            raise serializers.ValidationError('Confirma la ubicación en el mapa antes de enviar.')
+        return v
+
+    def validate(self, attrs):
+        if not (attrs['phone'] or attrs['whatsapp']):
+            raise serializers.ValidationError({'phone': 'Ingresa un teléfono o un WhatsApp.'})
+        if attrs['hasta'] <= attrs['desde']:
+            raise serializers.ValidationError({'to': 'La hora de cierre debe ser posterior a la de apertura.'})
+        if not dentro_del_bbox(attrs['lat'], attrs['lng']):
+            raise serializers.ValidationError({'lat': 'La ubicación está fuera de Santa Bárbara y Quilaco.'})
+        return attrs
+
+    @transaction.atomic
+    def create(self, d):
+        q = lambda v: Decimal(str(v)).quantize(SEIS_DECIMALES, rounding=ROUND_HALF_UP)  # noqa: E731
+        p = Pyme.objects.create(
+            nombre=d['name'], rubro=d['rubro'], rut=d['rut'], email=d['email'],
+            telefono=d['phone'], whatsapp=d['whatsapp'],
+            dias=d['days'], hora_desde=d['desde'], hora_hasta=d['hasta'], previa_reserva=d['byReservation'],
+            direccion=d['address'].strip(), comuna=d['comuna'], lat=q(d['lat']), lng=q(d['lng']),
+            descripcion_es=d['description'].strip(), descripcion_desde_ia=d['descFromAi'],
+        )
+        Oferta.objects.bulk_create([
+            Oferta(pyme=p, orden=i, tipo=o['kind'], nombre=o['name'].strip(), precio_clp=o['price'],
+                   duracion=o.get('duration', '').strip() if o['kind'] == Oferta.Tipo.SERVICIO else '')
+            for i, o in enumerate(d['offers'])
+        ])
+        registrar(p, None, 'Solicitud recibida', 'Estado inicial: Pendiente')
+        correos.acuse_recibo(p)
+        return p
+
+
+# --------------------------------------------------------------------------------------------
+# Panel del guía
+# --------------------------------------------------------------------------------------------
+
+class SolicitudAdminSerializer(serializers.ModelSerializer):
+    """Forma `Request` del panel (apps/web/src/admin/data.ts)."""
+
+    id = serializers.CharField(read_only=True)
+    code = serializers.CharField(source='codigo')
+    status = serializers.CharField(source='estado')
+    createdAt = serializers.DateTimeField(source='creada')
+    name = serializers.CharField(source='nombre')
+    rubro = serializers.CharField(source='get_rubro_display')
+    rubroId = serializers.CharField(source='rubro')
+    categoria = serializers.CharField(source='categoria_id', allow_null=True)
+    categoriaSugerida = serializers.SerializerMethodField()
+    phone = serializers.CharField(source='telefono')
+    offers = serializers.SerializerMethodField()
+    hours = serializers.SerializerMethodField()
+    address = serializers.CharField(source='direccion')
+    lat = serializers.FloatField()
+    lng = serializers.FloatField()
+    description = serializers.CharField(source='descripcion_es')
+    descriptionEn = serializers.CharField(source='descripcion_en')
+    descFromAi = serializers.BooleanField(source='descripcion_desde_ia')
+    checks = serializers.SerializerMethodField()
+    observation = serializers.SerializerMethodField()
+    rejection = serializers.SerializerMethodField()
+    audit = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Pyme
+        fields = [
+            'id', 'code', 'status', 'createdAt', 'name', 'rubro', 'rubroId', 'categoria', 'categoriaSugerida',
+            'rut', 'email', 'phone', 'whatsapp', 'offers', 'hours', 'address', 'comuna', 'lat', 'lng',
+            'description', 'descriptionEn', 'descFromAi', 'checks', 'observation', 'rejection', 'audit',
+        ]
+
+    def get_categoriaSugerida(self, p):
+        return categoria_sugerida(p)
+
+    def get_offers(self, p):
+        return [
+            {'id': str(o.id), 'kind': o.get_tipo_display(), 'name': o.nombre, 'price': o.precio_clp,
+             **({'duration': o.duracion} if o.duracion else {})}
+            for o in p.ofertas.all()
+        ]
+
+    def get_hours(self, p):
+        if not p.dias:
+            return None
+        return {'days': p.get_dias_display(), 'from': _hhmm(p.hora_desde), 'to': _hhmm(p.hora_hasta),
+                'byReservation': p.previa_reserva}
+
+    def get_checks(self, p):
+        return {'rut': p.rut_verificado, 'location': p.ubicacion_verificada}
+
+    def get_observation(self, p):
+        return p.observacion or None
+
+    def get_rejection(self, p):
+        return {'reason': p.motivo_rechazo, 'final': p.rechazo_definitivo} if p.motivo_rechazo else None
+
+    def get_audit(self, p):
+        return [
+            {'at': a.fecha.isoformat(), 'by': a.autor, 'action': a.accion, **({'detail': a.detalle} if a.detalle else {})}
+            for a in p.auditoria.all()
+        ]
+
+
+class EdicionSerializer(serializers.Serializer):
+    """Edición directa del guía (RF-08). No acepta coordenadas (RF-12)."""
+
+    name = serializers.CharField(source='nombre', max_length=120, required=False)
+    phone = serializers.CharField(source='telefono', max_length=25, required=False, allow_blank=True)
+    whatsapp = serializers.CharField(max_length=25, required=False, allow_blank=True)
+    address = serializers.CharField(source='direccion', max_length=300, required=False)
+    description = serializers.CharField(source='descripcion_es', max_length=1500, required=False, allow_blank=True)
+    descriptionEn = serializers.CharField(source='descripcion_en', max_length=1500, required=False, allow_blank=True)
+    categoria = serializers.CharField(source='categoria_id', max_length=30, required=False, allow_null=True, allow_blank=True)
+
+    def validate_name(self, v):
+        v = v.strip()
+        if not v:
+            raise serializers.ValidationError('El nombre del negocio no puede quedar vacío.')
+        return v
+
+    def validate_phone(self, v):
+        if v.strip() and not telefono_valido(v):
+            raise serializers.ValidationError('Usa el formato +56 9 1234 5678.')
+        return v.strip()
+
+    validate_whatsapp = validate_phone
+
+    def validate_address(self, v):
+        v = v.strip()
+        if not v:
+            raise serializers.ValidationError('La dirección o referencia no puede quedar vacía.')
+        return v
+
+    def validate_description(self, v):
+        return v.strip()
+
+    validate_descriptionEn = validate_description
+
+    def validate_categoria(self, v):
+        return v or None
+
+
+class VerificacionesSerializer(serializers.Serializer):
+    rut = serializers.BooleanField(required=False)
+    location = serializers.BooleanField(required=False)
+
+
+class AprobarSerializer(serializers.Serializer):
+    categoria = serializers.CharField(max_length=30, required=False, allow_blank=True, allow_null=True)
+
+
+class MensajeSerializer(serializers.Serializer):
+    mensaje = serializers.CharField(required=False, allow_blank=True, default='')
+
+
+class RechazoSerializer(serializers.Serializer):
+    motivo = serializers.CharField()
+    definitivo = serializers.BooleanField(required=False, default=False)

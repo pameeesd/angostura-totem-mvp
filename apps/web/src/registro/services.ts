@@ -1,20 +1,34 @@
+import { api, DEMO_MODE } from '../lib/api'
 import { translate, type Lang } from './texts'
 import type { FormData } from './types'
 
 /**
- * Servicios SIMULADOS. Se reemplazan por llamadas a la API de Django (DRF) cuando exista el backend:
- *  - submitRegistro → POST /api/v1/solicitudes/ (estado inicial «Pendiente», RF-06)
- *  - suggestDescription → módulo de IA complementario y no bloqueante (RF-05 / requisitos §2)
+ * Servicios del formulario de registro.
+ *  - submitRegistro → POST /api/v1/solicitudes/ (estado inicial «Pendiente», RF-06). El backend repite todas las
+ *    validaciones y responde { id: 'ANG-2026-0001' }. Las fotos todavía no se suben (falta el almacenamiento).
+ *  - suggestDescription → SIMULADO: módulo de IA complementario y no bloqueante (RF-05 / requisitos §2).
  * Para probar los estados de error: ?envio=error  y  ?ia=error en la URL.
  */
 const flag = (k: string) => new URLSearchParams(location.search).get(k)
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export async function submitRegistro(_data: FormData): Promise<{ id: string }> {
-  await wait(1400)
-  if (!navigator.onLine || flag('envio') === 'error') throw new Error('network')
-  const n = Math.floor(100 + Math.random() * 900)
-  return { id: `ANG-${new Date().getFullYear()}-0${n}` }
+export async function submitRegistro(data: FormData): Promise<{ id: string }> {
+  if (flag('envio') === 'error') {
+    await wait(800)
+    throw new Error('network')
+  }
+  if (DEMO_MODE) {
+    await wait(1400)
+    if (!navigator.onLine) throw new Error('network')
+    const n = Math.floor(100 + Math.random() * 900)
+    return { id: `ANG-${new Date().getFullYear()}-0${n}` }
+  }
+  try {
+    return await api<{ id: string }>('/api/v1/solicitudes/', { method: 'POST', body: data })
+  } catch (e) {
+    console.error('Envío de la solicitud rechazado por la API:', e) // el detalle por campo queda en la consola
+    throw e
+  }
 }
 
 /** Texto de apoyo armado con los datos del formulario; la persona lo revisa y edita antes de usarlo. */

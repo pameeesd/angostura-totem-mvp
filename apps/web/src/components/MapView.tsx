@@ -3,7 +3,8 @@ import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useI18n, type TextKey } from '../i18n'
 import { CATS, catById, pinUrl, type CatId } from '../data/categories'
-import { COMUNA_STYLE, PLACES, TOTEM } from '../data/places'
+import { COMUNA_STYLE, TOTEM } from '../data/places'
+import { useCatalog } from '../data/catalog'
 import { loadContorno, updateClip, type Contorno } from '../lib/mapClip'
 import avatar from '../assets/assistant/kivar-avatar.webp'
 import './MapView.css'
@@ -33,6 +34,7 @@ export interface MapHandle {
 
 const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSetCat, onPinClick, selected = null, onHome, onGoList }, ref) {
   const { t, lang } = useI18n()
+  const { places: PLACES, loaded } = useCatalog()
   const glRef = useRef<HTMLDivElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
   const outsideRef = useRef<SVGPathElement>(null)
@@ -121,15 +123,14 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
             tileSize: 256,
           })
           map.setMinZoom(map.getZoom() - 0.25)
-          addMarkers(map)
+          addHere(map)
           updateClip(map, c, targets())
-          setBase(PLACES.length ? null : 'empty')
-          setReady(true)
+          setReady(true) // los pines de las pymes los dibuja el efecto de más abajo
         })
       })
       .catch(fail)
 
-    function addMarkers(map: maplibregl.Map) {
+    function addHere(map: maplibregl.Map) {
       // «Usted está aquí»
       const hereEl = document.createElement('div')
       // z-index 20: «Usted está aquí» queda por encima de los pines (3; el seleccionado 10)
@@ -138,17 +139,6 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
         '<div class="here"><div class="ring"></div><div class="ring r2"></div><div class="core"></div><div class="label"></div></div>'
       hereLabel.current = hereEl.querySelector('.label')
       new maplibregl.Marker({ element: hereEl, anchor: 'center' }).setLngLat([TOTEM.lng, TOTEM.lat]).addTo(map)
-
-      markers.current = PLACES.map((p, i) => {
-        const c = catById(p.cat)
-        const el = document.createElement('div')
-        el.innerHTML = `<div class="pin" title="${p.name}"><svg viewBox="0 0 360 ${c.h}" aria-hidden="true"><image href="${pinUrl(c)}" width="360" height="${c.h}"/></svg></div>`
-        el.addEventListener('click', (e) => {
-          e.stopPropagation()
-          pinClickRef.current?.(i)
-        })
-        return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map)
-      })
     }
 
     return () => {
@@ -163,6 +153,32 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
     }
   }, [attempt])
 
+  // Pines de las pymes: se dibujan cuando el mapa está listo y se rehacen si el catálogo de la API cambia
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const list = PLACES.map((p, i) => {
+      const c = catById(p.cat)
+      const el = document.createElement('div')
+      const pin = document.createElement('div')
+      pin.className = 'pin'
+      pin.title = p.name // como texto: el nombre viene de la API y no se interpreta como HTML
+      pin.innerHTML = `<svg viewBox="0 0 360 ${c.h}" aria-hidden="true"><image href="${pinUrl(c)}" width="360" height="${c.h}"/></svg>`
+      el.appendChild(pin)
+      el.addEventListener('click', (e) => {
+        e.stopPropagation()
+        pinClickRef.current?.(i)
+      })
+      return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map)
+    })
+    markers.current = list
+    setBase(!loaded ? 'loading' : PLACES.length ? null : 'empty')
+    return () => {
+      list.forEach((m) => m.remove())
+      markers.current = []
+    }
+  }, [PLACES, loaded, ready])
+
   // Texto de «Usted está aquí» según idioma
   useEffect(() => {
     if (hereLabel.current) hereLabel.current.textContent = t('here')
@@ -176,7 +192,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
       el.querySelector('.pin')?.classList.toggle('selected', i === selected)
       el.style.zIndex = i === selected ? '10' : '3'
     })
-  }, [activeCat, selected, ready])
+  }, [activeCat, selected, ready, PLACES])
 
   const set3d = (on: boolean) => {
     const map = mapRef.current

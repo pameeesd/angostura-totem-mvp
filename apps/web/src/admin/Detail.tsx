@@ -1,14 +1,26 @@
 import { useState, type ReactNode } from 'react'
-import { territorialOk, type Request } from './data'
-import { patchRequest, updateRequest } from './store'
+import { CATEGORIAS, categoriaLabel, territorialOk, type Request } from './data'
+import {
+  approve as apiApprove, edit as apiEdit, inactivate as apiInactivate, observe as apiObserve,
+  reactivate as apiReactivate, reject as apiReject, setChecks, type EditDraft,
+} from './store'
 import { StatusBadge, fmtDate } from './Inbox'
 import MapPin from './MapPin'
 
-const GUIDE = 'Guía (demostración)'
 const SII_URL = 'https://zeus.sii.cl/cvc/stc/stc.html'
 const clp = (n: number) => '$ ' + n.toLocaleString('es-CL')
 
 type Panel = null | 'approve' | 'observe' | 'reject' | 'inactivate'
+
+type Draft = Omit<EditDraft, 'categoria'> & { categoria: string }
+const draftOf = (r: Request): Draft => ({
+  name: r.name, phone: r.phone, whatsapp: r.whatsapp, address: r.address,
+  description: r.description, descriptionEn: r.descriptionEn, categoria: r.categoria ?? '',
+})
+const LABELS: Record<keyof Draft, string> = {
+  name: 'nombre', phone: 'teléfono', whatsapp: 'WhatsApp', address: 'dirección o referencia',
+  description: 'descripción', descriptionEn: 'descripción en inglés', categoria: 'categoría',
+}
 
 function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -29,42 +41,62 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
   const [msg, setMsg] = useState('')
   const [final, setFinal] = useState(!territorialOk(r))
   const [edit, setEdit] = useState(false)
-  const [draft, setDraft] = useState({ name: r.name, phone: r.phone, whatsapp: r.whatsapp, address: r.address, description: r.description })
+  const [draft, setDraft] = useState<Draft>(() => draftOf(r))
   const [copied, setCopied] = useState(false)
   const [editErr, setEditErr] = useState('')
+  const [cat, setCat] = useState(r.categoria ?? r.categoriaSugerida ?? '')
+  const [busy, setBusy] = useState(false)
+  const [actionErr, setActionErr] = useState('')
 
   const reviewable = r.status === 'PENDIENTE' || r.status === 'OBSERVADA'
   const terr = territorialOk(r)
   const canApprove = r.checks.rut && r.checks.location && terr
   const missing = [!r.checks.rut && 'revisar el RUT en el SII', !r.checks.location && 'validar la ubicación', !terr && 'la comuna está fuera del territorio'].filter(Boolean) as string[]
 
-  const close = () => { setPanel(null); setMsg('') }
-  const open = (p: Panel) => { setPanel(panel === p ? null : p); setMsg('') }
+  const close = () => { setPanel(null); setMsg(''); setActionErr('') }
+  const open = (p: Panel) => { setPanel(panel === p ? null : p); setMsg(''); setActionErr('') }
 
-  const approve = () => { updateRequest(r.id, GUIDE, 'Aprobada y publicada', 'RUT revisado en el SII y ubicación validada.', (x) => ({ ...x, status: 'PUBLICADA', observation: undefined })); close() }
-  const observe = () => {
-    const m = msg.trim()
-    updateRequest(r.id, GUIDE, 'Observada', `${m} Correo enviado al solicitante (simulado).`, (x) => ({ ...x, status: 'OBSERVADA', observation: m }))
-    close()
+  /** Ejecuta una acción en la API; el backend vuelve a validar las reglas y registra la auditoría. */
+  const run = async (fn: () => Promise<unknown>, after?: () => void) => {
+    setBusy(true)
+    setActionErr('')
+    try {
+      await fn()
+      after?.()
+    } catch (e) {
+      setActionErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
-  const reject = () => {
-    const m = msg.trim()
-    updateRequest(r.id, GUIDE, final ? 'Rechazada (definitivo)' : 'Rechazada', `${m}${final ? ' Sin derecho a reenvío.' : ''}`, (x) => ({ ...x, status: 'RECHAZADA', rejection: { reason: m, final } }))
-    close()
-  }
-  const inactivate = () => {
-    updateRequest(r.id, GUIDE, 'Inactivada', `${msg.trim() || 'Sin motivo indicado.'} La ficha y su historial se conservan.`, (x) => ({ ...x, status: 'INACTIVA' }))
-    close()
-  }
-  const reactivate = () => updateRequest(r.id, GUIDE, 'Reactivada', 'La ficha vuelve a estar publicada.', (x) => ({ ...x, status: 'PUBLICADA' }))
 
-  const saveEdit = () => {
+  const approve = () => run(() => apiApprove(r.id, cat || null), close)
+  const observe = () => run(() => apiObserve(r.id, msg.trim()), close)
+  const reject = () => run(() => apiReject(r.id, msg.trim(), final), close)
+  const inactivate = () => run(() => apiInactivate(r.id, msg.trim()), close)
+  const reactivate = () => run(() => apiReactivate(r.id))
+  const check = (k: 'rut' | 'location', v: boolean) => run(() => setChecks(r.id, k === 'rut' ? { rut: v } : { location: v }))
+
+  const saveEdit = async () => {
     if (!draft.name.trim()) { setEditErr('El nombre del negocio no puede quedar vacío.'); return }
-    const labels: Record<string, string> = { name: 'nombre', phone: 'teléfono', whatsapp: 'WhatsApp', address: 'dirección o referencia', description: 'descripción' }
-    const changed = (Object.keys(draft) as (keyof typeof draft)[]).filter((k) => draft[k] !== r[k]).map((k) => labels[k])
-    if (changed.length) updateRequest(r.id, GUIDE, 'Edición directa', `Campos modificados: ${changed.join(', ')}. Las coordenadas no se modificaron.`, (x) => ({ ...x, ...draft, name: draft.name.trim() }))
-    setEditErr('')
-    setEdit(false)
+    const base = draftOf(r)
+    const changed = (Object.keys(draft) as (keyof Draft)[]).filter((k) => draft[k] !== base[k])
+    if (!changed.length) { setEditErr(''); setEdit(false); return }
+    const changes: Partial<EditDraft> = {}
+    for (const k of changed) {
+      if (k === 'categoria') changes.categoria = draft.categoria || null
+      else changes[k] = k === 'name' ? draft.name.trim() : draft[k]
+    }
+    setBusy(true)
+    try {
+      await apiEdit(r.id, changes)
+      setEditErr('')
+      setEdit(false)
+    } catch (e) {
+      setEditErr(`No se guardaron los cambios (${changed.map((k) => LABELS[k]).join(', ')}): ${(e as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const copyRut = async () => {
@@ -72,7 +104,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
   }
 
   const canEdit = r.status !== 'RECHAZADA'
-  const field = (key: keyof typeof draft, label: string, area = false) => (
+  const field = (key: Exclude<keyof Draft, 'categoria'>, label: string, area = false) => (
     <label className="adm-field">
       <span>{label}</span>
       {area
@@ -92,10 +124,11 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
         </div>
         <div className="adm-head-actions">
           <StatusBadge status={r.status} />
-          {canEdit && !edit && <button className="adm-btn ghost" onClick={() => { setDraft({ name: r.name, phone: r.phone, whatsapp: r.whatsapp, address: r.address, description: r.description }); setEdit(true) }}>Editar datos</button>}
+          {canEdit && !edit && <button className="adm-btn ghost" onClick={() => { setDraft(draftOf(r)); setEdit(true) }}>Editar datos</button>}
         </div>
       </header>
 
+      {actionErr && <p className="adm-alert err" role="alert"><b>No se pudo completar la acción:</b> {actionErr}</p>}
       {r.status === 'OBSERVADA' && r.observation && <p className="adm-alert warn"><b>Observación enviada:</b> {r.observation}</p>}
       {r.status === 'RECHAZADA' && r.rejection && <p className="adm-alert err"><b>Rechazada{r.rejection.final ? ' (definitivo, sin reenvío)' : ''}:</b> {r.rejection.reason}</p>}
       {!terr && r.status !== 'RECHAZADA' && <p className="adm-alert err"><b>Fuera del territorio:</b> la comuna «{r.comuna}» no es Santa Bárbara ni Quilaco. Solo se puede rechazar (RN-03).</p>}
@@ -108,10 +141,18 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
             {field('whatsapp', 'WhatsApp público')}
             {field('address', 'Dirección o referencia rural')}
             {field('description', 'Descripción', true)}
+            {field('descriptionEn', 'Descripción en inglés (la que verán los visitantes en inglés)', true)}
+            <label className="adm-field">
+              <span>Categoría en el tótem</span>
+              <select value={draft.categoria} onChange={(e) => setDraft({ ...draft, categoria: e.target.value })}>
+                <option value="">Sin asignar</option>
+                {CATEGORIAS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </label>
             <p className="adm-note">Las coordenadas no se editan aquí. Si el pin está mal, usa «Observar» para pedir el ajuste.</p>
             {editErr && <p className="adm-alert err" role="alert">{editErr}</p>}
             <div className="adm-actions">
-              <button className="adm-btn primary" onClick={saveEdit}>Guardar cambios</button>
+              <button className="adm-btn primary" disabled={busy} onClick={saveEdit}>Guardar cambios</button>
               <button className="adm-btn ghost" onClick={() => { setEdit(false); setEditErr('') }}>Cancelar</button>
             </div>
           </div>
@@ -122,6 +163,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
         <Card title="Negocio">
           <dl>
             <Row k="Rubro">{r.rubro}</Row>
+            <Row k="Categoría en el tótem">{r.categoria ? categoriaLabel(r.categoria) : <span className="adm-muted">Se asigna al aprobar</span>}</Row>
             <Row k="RUT">
               <span className="adm-rut">{r.rut}</span>
               <span className="adm-inline">
@@ -158,6 +200,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
         </Card>
         <Card title="Descripción">
           <p className={r.description ? '' : 'adm-muted'}>{r.description || 'Sin descripción.'}</p>
+          <p className={r.descriptionEn ? '' : 'adm-muted'} lang="en"><b>EN:</b> {r.descriptionEn || 'Sin traducción: en inglés se mostrará el texto en español.'}</p>
         </Card>
       </div>
 
@@ -174,8 +217,8 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
       {reviewable && (
         <Card title="Dictamen">
           <div className="adm-checks">
-            <label className="adm-check"><input type="checkbox" checked={r.checks.rut} onChange={(e) => patchRequest(r.id, (x) => ({ ...x, checks: { ...x.checks, rut: e.target.checked } }))} /><span>Revisé el RUT en el portal del SII y corresponde a un negocio formalizado.</span></label>
-            <label className="adm-check"><input type="checkbox" checked={r.checks.location} onChange={(e) => patchRequest(r.id, (x) => ({ ...x, checks: { ...x.checks, location: e.target.checked } }))} /><span>La ubicación es coherente con la referencia y está dentro de la comuna.</span></label>
+            <label className="adm-check"><input type="checkbox" checked={r.checks.rut} disabled={busy} onChange={(e) => check('rut', e.target.checked)} /><span>Revisé el RUT en el portal del SII y corresponde a un negocio formalizado.</span></label>
+            <label className="adm-check"><input type="checkbox" checked={r.checks.location} disabled={busy} onChange={(e) => check('location', e.target.checked)} /><span>La ubicación es coherente con la referencia y está dentro de la comuna.</span></label>
           </div>
 
           <div className="adm-decide">
@@ -188,7 +231,14 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
           {panel === 'approve' && (
             <div className="adm-confirm">
               <p><b>¿Publicar «{r.name}»?</b> Aparecerá en el mapa, el catálogo y el asistente del tótem.</p>
-              <div className="adm-actions"><button className="adm-btn primary" onClick={approve}>Sí, publicar</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
+              <label className="adm-field">
+                <span>Categoría con que aparecerá en el tótem</span>
+                <select value={cat} onChange={(e) => setCat(e.target.value)}>
+                  <option value="">Elige una categoría</option>
+                  {CATEGORIAS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+              </label>
+              <div className="adm-actions"><button className="adm-btn primary" disabled={busy || !cat} onClick={approve}>Sí, publicar</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
             </div>
           )}
           {panel === 'observe' && (
@@ -196,7 +246,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
               <label className="adm-field"><span>¿Qué debe corregir el solicitante? Se le enviará por correo.</span>
                 <textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Ej.: El pin está sobre el río; confirma el punto en tierra." />
               </label>
-              <div className="adm-actions"><button className="adm-btn warn" disabled={msg.trim().length < 10} onClick={observe}>Enviar observación</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
+              <div className="adm-actions"><button className="adm-btn warn" disabled={busy || msg.trim().length < 10} onClick={observe}>Enviar observación</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
             </div>
           )}
           {panel === 'reject' && (
@@ -205,7 +255,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
                 <textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Explica por qué se rechaza." />
               </label>
               <label className="adm-check"><input type="checkbox" checked={final} onChange={(e) => setFinal(e.target.checked)} /><span>Rechazo definitivo por causa territorial: sin derecho a reenvío.</span></label>
-              <div className="adm-actions"><button className="adm-btn danger" disabled={msg.trim().length < 5} onClick={reject}>Confirmar rechazo</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
+              <div className="adm-actions"><button className="adm-btn danger" disabled={busy || msg.trim().length < 5} onClick={reject}>Confirmar rechazo</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
             </div>
           )}
         </Card>
@@ -218,7 +268,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
           {panel === 'inactivate' && (
             <div className="adm-confirm">
               <label className="adm-field"><span>Motivo (opcional)</span><textarea rows={2} value={msg} onChange={(e) => setMsg(e.target.value)} /></label>
-              <div className="adm-actions"><button className="adm-btn warn" onClick={inactivate}>Confirmar inactivación</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
+              <div className="adm-actions"><button className="adm-btn warn" disabled={busy} onClick={inactivate}>Confirmar inactivación</button><button className="adm-btn ghost" onClick={close}>Cancelar</button></div>
             </div>
           )}
         </Card>
@@ -227,7 +277,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
       {r.status === 'INACTIVA' && (
         <Card title="Ficha inactiva">
           <p className="adm-muted">No se ve en el tótem. Se puede reactivar cuando corresponda.</p>
-          <div className="adm-decide"><button className="adm-btn primary" onClick={reactivate}>Reactivar y publicar</button></div>
+          <div className="adm-decide"><button className="adm-btn primary" disabled={busy} onClick={reactivate}>Reactivar y publicar</button></div>
         </Card>
       )}
 

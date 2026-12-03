@@ -35,7 +35,7 @@ html:has(.adm), body:has(.adm), #root:has(.adm), html:has(.adm-login), body:has(
 .adm-inbox { display: flex; flex-direction: column; gap: 12px; }
 .adm-search { position: relative; }
 .adm-search input { width: 100%; min-height: 48px; padding: 10px 44px 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); font: inherit; color: var(--ink); }
-.adm-search input:focus-visible, .adm-field input:focus-visible, .adm-field textarea:focus-visible { outline: 3px solid rgba(0, 125, 136, 0.3); border-color: var(--primary); }
+.adm-search input:focus-visible, .adm-field input:focus-visible, .adm-field textarea:focus-visible, .adm-field select:focus-visible { outline: 3px solid rgba(0, 125, 136, 0.3); border-color: var(--primary); }
 .adm-x { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 50%; color: var(--muted); }
 .adm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .adm-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 22px; background: var(--white); border: 1px solid var(--border); font-weight: 600; font-size: 14px; color: var(--muted); }
@@ -101,7 +101,7 @@ html:has(.adm), body:has(.adm), #root:has(.adm), html:has(.adm-login), body:has(
 .adm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .adm-form { display: flex; flex-direction: column; gap: 14px; }
 .adm-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
-.adm-field input, .adm-field textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; font: 400 15px/1.5 'Montserrat', sans-serif; color: var(--ink); background: var(--white); }
+.adm-field input, .adm-field textarea, .adm-field select { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; font: 400 15px/1.5 'Montserrat', sans-serif; color: var(--ink); background: var(--white); }
 .adm-field textarea { resize: vertical; }
 
 /* ----- Botones y alertas ----- */

@@ -10,7 +10,7 @@ import ParkSection from '../components/ParkSection'
 import PymesSection from '../components/PymesSection'
 import OnScreenKeyboard from '../components/OnScreenKeyboard'
 import { useI18n } from '../i18n'
-import { PLACES } from '../data/places'
+import { useCatalog } from '../data/catalog'
 import type { CatId } from '../data/categories'
 import sun from '../assets/illustrations/sun-glasses.png'
 import birds from '../assets/illustrations/birds-flock.webp'
@@ -33,6 +33,7 @@ interface Props {
 /** Pantalla principal: mapa con filtros, parque y listado de pymes, sobre el paisaje. */
 export default function Home({ activeCat, onSetCat, selected, onSelect, query, onQuery, session }: Props) {
   const { t } = useI18n()
+  const { places: PLACES } = useCatalog()
   const scrollerRef = useRef<HTMLDivElement>(null)
   const pymesRef = useRef<HTMLElement>(null)
   const searchRef = useRef<HTMLLabelElement>(null)
@@ -83,6 +84,11 @@ export default function Home({ activeCat, onSetCat, selected, onSelect, query, o
     setScrolled(false)
     setKbOpen(false)
   }, [session])
+
+  // Si el catálogo se actualizó desde la API y la ficha abierta ya no existe, se cierra
+  useEffect(() => {
+    if (selected !== null && selected >= PLACES.length) onSelect(null)
+  }, [PLACES, selected, onSelect])
 
   // Desde el chat: vuelve al mapa, abre la ficha y centra el lugar (el chat se minimiza a la burbuja)
   const showPlace = (i: number) => {
@@ -144,7 +150,7 @@ export default function Home({ activeCat, onSetCat, selected, onSelect, query, o
       {/* Franja que da legibilidad a la barra superior cuando hay scroll */}
       <div className={`top-fade${scrolled ? ' on' : ''}`} />
       <TopBar hidden={selected !== null} session={session} onSearch={openKb} searchHidden={scrolled} />
-      <PlaceSheet place={selected !== null ? PLACES[selected] : null} onClose={() => onSelect(null)} />
+      <PlaceSheet place={selected !== null ? PLACES[selected] ?? null : null} onClose={() => onSelect(null)} />
       <ChatBot session={session} fichaOpen={selected !== null} kbOpen={kbOpen} onPickCat={setCat} onShowPlace={showPlace} />
       <OfflineNotice />
       <OnScreenKeyboard open={kbOpen} onKey={onKey} onClose={closeKb} />

@@ -5,13 +5,14 @@ Sistema turístico del Centro de Visitantes Angostura (Quilaco y Santa Bárbara)
 - **Tótem táctil** (`/`): mapa interactivo, catálogo de pymes, fichas y asistente Kivar. Pantalla horizontal 16:9 de 43".
 - **Formulario de registro de pymes** (`/registro`): se abre desde cualquier dispositivo (QR o enlace), en español e inglés.
 - **Panel del guía** (`/admin`): bandeja de solicitudes, revisión y dictamen (aprobar, observar, rechazar), edición directa e historial.
-- _Backend (Django + DRF + PostgreSQL): pendiente._
+- **API** (`apps/api`): Django 5 + DRF + PostgreSQL. Puesta en marcha y endpoints en [`apps/api/README.md`](apps/api/README.md).
 
 Los requisitos y decisiones están en [`docs/`](docs/) (empieza por [`docs/requisitos.md`](docs/requisitos.md)).
 
 ## Requisitos
 
 - Node.js 20 o superior y npm.
+- Python 3.11 o superior (para la API).
 - Una **clave de MapTiler Cloud** (gratuita).
 
 ## Puesta en marcha
@@ -23,6 +24,9 @@ cp .env.example .env.local      # en Windows PowerShell: Copy-Item .env.example 
 # edita .env.local y pega tu clave en VITE_MAPTILER_KEY
 npm run dev
 ```
+
+En otra terminal, levanta la API (ver [`apps/api/README.md`](apps/api/README.md)): `python manage.py runserver`.
+Vite reenvía `/api` a `http://localhost:8000`. Para mostrar el tótem sin backend, pon `VITE_MODO_DEMO=true` en `.env.local`.
 
 Abre `http://localhost:5173/` (tótem), `http://localhost:5173/registro` (formulario) o `http://localhost:5173/admin` (panel del guía).
 
@@ -63,16 +67,17 @@ En el tótem real, `VITE_REGISTRO_URL` debe ser una dirección accesible desde e
 
 ## Qué está simulado todavía
 
-- **Datos del tótem**: los lugares son de ejemplo (`apps/web/src/data/places.ts`) y la ubicación del tótem es provisional.
-- **Formulario de registro**: el envío y la sugerencia de IA son simulados (`apps/web/src/registro/services.ts`);
-  las fotos no se suben. Para probar sus errores: `?envio=error` y `?ia=error` en la URL.
-- **Panel del guía**: el inicio de sesión acepta cualquier correo y contraseña, y las solicitudes (datos ficticios) se guardan en el navegador
-  (`apps/web/src/admin/store.ts`). No hay seguridad real ni envío de correos hasta conectar el backend. «Restablecer demo» vuelve a los datos iniciales.
+- **Ubicación del tótem**: provisional (`TOTEM` en `apps/web/src/data/places.ts`).
+- **Formulario de registro**: la sugerencia de IA es simulada y las fotos aún no se suben. Para probar el error de
+  envío: `?envio=error`; el de la IA: `?ia=error`.
+- **Correos**: sin `RESEND_API_KEY` se imprimen en la consola de la API.
 - **QR de las fichas** del tótem: ilustrativo (falta el enlace real de cada ficha).
+- Los datos de `python manage.py cargar_demo` son **ficticios**.
 
 ## Estructura
 
 ```
+apps/api/           API Django + DRF (pymes, solicitudes, auditoría, sesión del guía)
 apps/web/           Front React + TypeScript + Vite
   src/screens, components, hooks, i18n   Tótem
   src/registro/                          Formulario de registro de pymes

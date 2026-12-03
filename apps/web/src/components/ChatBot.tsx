@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CATS, catById, pinUrl, type Category, type CatId } from '../data/categories'
-import { PLACES } from '../data/places'
+import { useCatalog } from '../data/catalog'
 import { useI18n } from '../i18n'
 import avatar from '../assets/assistant/kivar-avatar.webp'
 import './ChatBot.css'
@@ -32,6 +32,7 @@ interface Props {
  */
 export default function ChatBot({ session, fichaOpen, kbOpen, onPickCat, onShowPlace }: Props) {
   const { t, lang } = useI18n()
+  const { places: PLACES } = useCatalog()
   const [open, setOpen] = useState(false)
   // pasos de la conversación: se dibuja desde ellos, así al cambiar de idioma se conserva
   const [log, setLog] = useState<Step[]>([])

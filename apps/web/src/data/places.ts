@@ -4,6 +4,8 @@ type Bi = { es: string; en: string }
 export type Channel = 'tel' | 'wsp' | 'email' | 'ig' | 'fb' | 'web'
 
 export interface Place {
+  /** Id de la ficha en la API (no viene en los datos de demostración) */
+  id?: number
   cat: Exclude<CatId, 'all'>
   lat: number
   lng: number
@@ -21,7 +23,7 @@ export interface Place {
 
 /**
  * Datos ficticios de ejemplo (no son comercios verificados). Coordenadas verificadas dentro de cada comuna.
- * En producción vienen de la API (fichas con estado «Publicada»).
+ * Solo se usan con VITE_MODO_DEMO=true; si no, el tótem lee la API (data/catalog.ts).
  */
 export const PLACES: Place[] = [
   {
