@@ -62,7 +62,10 @@ export default function StepOffers({ form, set, errors, show }: StepProps) {
                 </Field>
               )}
             </div>
-            <PhotoPicker photos={o.photos} onChange={(photos) => patch(o.id, { photos })} />
+            <PhotoPicker
+              photos={o.photos}
+              onChange={(cambio) => set((f) => ({ offers: f.offers.map((x) => (x.id === o.id ? { ...x, photos: cambio(x.photos) } : x)) }))}
+            />
           </div>
         ))}
       </div>

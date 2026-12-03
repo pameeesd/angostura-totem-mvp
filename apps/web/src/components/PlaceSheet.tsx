@@ -48,6 +48,11 @@ export default function PlaceSheet({ place, onClose }: { place: Place | null; on
               <span>{p.comuna}, Biobío</span>
             </div>
             <p className="f-desc">{p.desc[lang]}</p>
+            {!!p.fotos?.length && (
+              <div className="f-fotos">
+                {p.fotos.map((url) => <img key={url} src={url} alt="" loading="lazy" />)}
+              </div>
+            )}
             <div className="f-grid">
               <div className="f-cell"><small>{t('fHorario')}</small><b>{p.horario ? p.horario[lang] : t('fReserva')}</b></div>
               <div className="f-cell"><small>{t('fPrecio')}</small><b>{p.precio[lang]}</b></div>

@@ -1,7 +1,7 @@
 export interface Photo {
   id: string
   name: string
-  /** URL local (object URL): demostración, sin subida real */
+  /** Dirección de la foto ya subida (en modo demostración, una URL local) */
   url: string
 }
 

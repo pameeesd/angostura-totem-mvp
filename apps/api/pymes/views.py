@@ -8,18 +8,20 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from . import servicios
-from .models import Categoria, Pyme
+from . import almacen, servicios
+from .constantes import FOTO_MAX_BYTES
+from .models import Categoria, Foto, Pyme
 from .permissions import es_guia
 from .serializers import (
     AprobarSerializer, CatalogoSerializer, CategoriaSerializer, EdicionSerializer, MensajeSerializer,
     RechazoSerializer, SolicitudAdminSerializer, SolicitudEntradaSerializer, VerificacionesSerializer,
-    formulario_de,
+    foto_json, formulario_de,
 )
 
 
@@ -45,7 +47,7 @@ class CatalogoView(Publica):
 
     def get(self, request):
         qs = (Pyme.objects.publicadas()
-              .select_related('categoria').prefetch_related('ofertas')
+              .select_related('categoria').prefetch_related('ofertas__fotos')
               .order_by('categoria__orden', 'nombre'))
         r = Response(CatalogoSerializer(qs, many=True).data)
         r['Cache-Control'] = 'no-cache'  # una ficha aprobada o inactivada debe verse en la siguiente consulta
@@ -70,6 +72,37 @@ class SolicitudCrearView(Publica):
         return Response({'id': pyme.codigo}, status=status.HTTP_201_CREATED)
 
 
+class FotoSubirView(Publica):
+    """POST /api/v1/fotos/ (multipart, campo `archivo`) — sube una foto; se vincula al enviar la solicitud."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'fotos'
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        archivo = request.FILES.get('archivo')
+        if archivo is None:
+            return _foto_invalida('Falta el archivo.')
+        if archivo.size > FOTO_MAX_BYTES:
+            return _foto_invalida('Cada foto debe pesar hasta 5 MB.')
+        datos = archivo.read()
+        tipo = almacen.tipo_de_imagen(datos)
+        if tipo is None:
+            return _foto_invalida('Solo se aceptan imágenes JPG, PNG o WebP.')
+        foto = Foto(nombre=archivo.name[:120])
+        foto.ruta = f'{foto.pk.hex}.{tipo[0]}'  # la ruta nunca sale del nombre que mandó el navegador
+        try:
+            foto.almacen = almacen.guardar(foto.ruta, datos, tipo[1])
+        except almacen.AlmacenError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        foto.save()
+        return Response(foto_json(foto), status=status.HTTP_201_CREATED)
+
+
+def _foto_invalida(mensaje):
+    return Response({'detail': mensaje}, status=status.HTTP_400_BAD_REQUEST)
+
+
 TOKEN_INVALIDO = 'Este enlace no es válido o ya fue usado.'
 
 
@@ -91,7 +124,7 @@ class CorreccionAbrirView(Publica):
         t = servicios.token_valido(request.data.get('token'))
         if t is None:
             return _sin_enlace()
-        p = Pyme.objects.prefetch_related('ofertas').get(pk=t.pyme_id)
+        p = Pyme.objects.prefetch_related('ofertas__fotos').get(pk=t.pyme_id)
         r = Response({
             'code': p.codigo, 'name': p.nombre, 'observation': p.observacion,
             'expiresAt': t.expira.isoformat(), 'form': formulario_de(p),
@@ -108,16 +141,17 @@ class CorreccionEnviarView(Publica):
 
     def put(self, request):
         token = request.data.get('token')
-        if servicios.token_valido(token) is None:
+        t = servicios.token_valido(token)
+        if t is None:
             return _sin_enlace()
-        s = SolicitudEntradaSerializer(data=request.data)
+        s = SolicitudEntradaSerializer(data=request.data, context={'pyme': t.pyme})
         s.is_valid(raise_exception=True)  # datos inválidos: 400 y el token sigue vivo
         d = s.validated_data
         with transaction.atomic():
             t = servicios.token_valido(token, bloquear=True)  # revalida con la fila bloqueada (doble envío)
             if t is None:
                 return _sin_enlace()
-            pyme = servicios.corregir(t, s.campos(d), s.ofertas(d), d['lang'])
+            pyme = servicios.corregir(t, s.campos(d), s.ofertas(d), s.fotos(d), d['lang'])
         return Response({'id': pyme.codigo})
 
 
@@ -177,7 +211,7 @@ class SolicitudAdminViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, vi
     """Bandeja, detalle, edición directa y dictamen. Todas las respuestas devuelven la ficha actualizada."""
 
     serializer_class = SolicitudAdminSerializer
-    queryset = Pyme.objects.select_related('categoria').prefetch_related('ofertas', 'auditoria')
+    queryset = Pyme.objects.select_related('categoria').prefetch_related('ofertas__fotos', 'auditoria')
     lookup_value_regex = r'\d+'
 
     def _ejecutar(self, pk, fn):

@@ -37,6 +37,7 @@ export interface OfferRow {
   name: string
   price: number
   duration?: string
+  photos?: { id: string; url: string; name: string }[]
 }
 
 /** Solicitud / ficha de una pyme tal como la entrega GET /api/v1/admin/solicitudes/ (Django REST Framework). */

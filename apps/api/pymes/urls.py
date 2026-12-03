@@ -11,6 +11,7 @@ urlpatterns = [
     # Público
     path('catalogo/', views.CatalogoView.as_view(), name='catalogo'),
     path('categorias/', views.CategoriasView.as_view(), name='categorias'),
+    path('fotos/', views.FotoSubirView.as_view(), name='foto-subir'),
     path('solicitudes/', views.SolicitudCrearView.as_view(), name='solicitud-crear'),
     path('solicitudes/corregir/abrir/', views.CorreccionAbrirView.as_view(), name='correccion-abrir'),
     path('solicitudes/corregir/', views.CorreccionEnviarView.as_view(), name='correccion-enviar'),

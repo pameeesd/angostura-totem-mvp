@@ -6,7 +6,8 @@ import Shell, { type StepNo } from './Shell'
 import { Alert, Button, StepHead, icons } from './ui'
 import { initialForm, type FormData } from './types'
 import { completeOffers, validateStep, type Errors } from './validate'
-import { abrirCorreccion, enviarCorreccion, submitRegistro } from './services'
+import { abrirCorreccion, enviarCorreccion, submitRegistro, useSubiendoFotos } from './services'
+import type { StepProps } from './steps/common'
 import { ApiError } from '../lib/api'
 import { formatRut } from './validation'
 import StepBusiness from './steps/StepBusiness'
@@ -74,7 +75,8 @@ function Wizard() {
   const fromReview = useRef(false)
   const top = useRef<HTMLDivElement>(null)
 
-  const set = (patch: Partial<FormData>) => setForm((f) => ({ ...f, ...patch }))
+  const set: StepProps['set'] = (patch) => setForm((f) => ({ ...f, ...(typeof patch === 'function' ? patch(f) : patch) }))
+  const subiendo = useSubiendoFotos()
   const errors = step <= 6 ? validateStep(step, form) : {}
   const alert = useAlert(step, errors, form)
 
@@ -207,7 +209,7 @@ function Wizard() {
           <div className="nav">
             <div className="nav-actions">
               <Button kind="secondary" icon={icons.arrowLeft} disabled={sending} onClick={() => go(6)}>{t('back')}</Button>
-              <Button disabled={sending} onClick={send}>{sending ? t('sendingBtn') : netError ? t('retrySendBtn') : fix ? t('fxSendBtn') : t('sendBtn')}</Button>
+              <Button disabled={sending || subiendo} onClick={send}>{subiendo ? t('photoLoading') : sending ? t('sendingBtn') : netError ? t('retrySendBtn') : fix ? t('fxSendBtn') : t('sendBtn')}</Button>
             </div>
             <p className="small">{t('langKeeps')}</p>
           </div>

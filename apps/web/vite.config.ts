@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => {
       // funciona sin CORS. Cambia el destino con VITE_API_PROXY si Django corre en otro puerto.
       proxy: {
         '/api': { target: env.VITE_API_PROXY || 'http://localhost:8000', changeOrigin: false },
+        // fotos guardadas en disco por Django cuando no hay Supabase Storage
+        '/media': { target: env.VITE_API_PROXY || 'http://localhost:8000', changeOrigin: false },
       },
     },
   }

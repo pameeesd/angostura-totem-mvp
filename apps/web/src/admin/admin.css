@@ -154,3 +154,7 @@ html:has(.adm), body:has(.adm), #root:has(.adm), html:has(.adm-login), body:has(
   .adm-top-right .adm-btn { padding: 8px 14px; min-height: 44px; }
   .adm-logo { height: 40px; }
 }
+
+.adm-fotos { display: flex; flex-wrap: wrap; gap: 12px; }
+.adm-fotos a { display: flex; flex-direction: column; gap: 4px; width: 150px; font-size: 13px; color: inherit; text-decoration: none; }
+.adm-fotos img { width: 150px; height: 112px; object-fit: cover; border-radius: 10px; border: 1px solid #d9e2e8; }

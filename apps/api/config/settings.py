@@ -120,6 +120,14 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = '/static/'
+
+# --- Fotos de las ofertas (pymes/almacen.py) ---
+SUPABASE_URL = env('SUPABASE_URL').rstrip('/')
+SUPABASE_SERVICE_KEY = env('SUPABASE_SERVICE_KEY')  # secreta: solo en el servidor
+SUPABASE_BUCKET = env('SUPABASE_BUCKET', 'ofertas') or 'ofertas'
+FOTOS_LOCALES = DEBUG  # sin Supabase, en desarrollo se guardan en media/
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
@@ -137,6 +145,7 @@ REST_FRAMEWORK = {
         'solicitudes': env('SOLICITUDES_RATE', '20/hour'),
         'login': '10/min',
         'correcciones': env('CORRECCIONES_RATE', '20/hour'),
+        'fotos': env('FOTOS_RATE', '100/hour'),
     },
 }
 

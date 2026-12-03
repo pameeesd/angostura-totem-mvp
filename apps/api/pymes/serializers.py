@@ -5,16 +5,18 @@
 - `SolicitudEntradaSerializer` ← `FormData` (apps/web/src/registro/types.ts), tal como lo envía el formulario.
 """
 from decimal import ROUND_HALF_UP, Decimal
+from uuid import UUID
 
 from django.db import transaction
+from django.db.models import Q
 from rest_framework import serializers
 
-from . import correos
+from . import almacen, correos
 from .constantes import (
-    COMUNAS, DIAS_CORTO, Dias, Rubro, dentro_del_bbox, formatear_rut, precio_clp, rut_valido, telefono_valido,
+    COMUNAS, FOTOS_POR_OFERTA, DIAS_CORTO, Dias, Rubro, dentro_del_bbox, formatear_rut, precio_clp, rut_valido, telefono_valido,
 )
-from .models import Categoria, Oferta, Pyme
-from .servicios import categoria_sugerida, registrar
+from .models import Categoria, Foto, Oferta, Pyme
+from .servicios import categoria_sugerida, crear_ofertas, registrar
 
 CANALES = ('tel', 'wsp', 'email', 'ig', 'fb', 'web')
 SEIS_DECIMALES = Decimal('0.000001')
@@ -26,6 +28,11 @@ def _miles(n: int, sep: str) -> str:
 
 def _hhmm(t) -> str:
     return t.strftime('%H:%M') if t else ''
+
+
+def foto_json(f: Foto) -> dict:
+    """Forma `Photo` del formulario y del panel."""
+    return {'id': str(f.pk), 'url': almacen.url(f.almacen, f.ruta), 'name': f.nombre}
 
 
 # --------------------------------------------------------------------------------------------
@@ -53,10 +60,11 @@ class CatalogoSerializer(serializers.ModelSerializer):
     precio = serializers.SerializerMethodField()
     desc = serializers.SerializerMethodField()
     redes = serializers.SerializerMethodField()
+    fotos = serializers.SerializerMethodField()
 
     class Meta:
         model = Pyme
-        fields = ['id', 'cat', 'lat', 'lng', 'comuna', 'name', 'horario', 'tel', 'precio', 'desc', 'dir', 'redes']
+        fields = ['id', 'cat', 'lat', 'lng', 'comuna', 'name', 'horario', 'tel', 'precio', 'desc', 'dir', 'redes', 'fotos']
 
     def get_horario(self, p: Pyme):
         """None = el tótem muestra «Atención previa reserva» (DEC-30)."""
@@ -84,6 +92,9 @@ class CatalogoSerializer(serializers.ModelSerializer):
         # Si el guía aún no revisa la traducción, se muestra el español antes que un texto vacío
         return {'es': p.descripcion_es, 'en': p.descripcion_en or p.descripcion_es}
 
+    def get_fotos(self, p: Pyme):
+        return [foto_json(f)['url'] for o in p.ofertas.all() for f in o.fotos.all()]
+
     def get_redes(self, p: Pyme):
         r = []
         if p.telefono:
@@ -105,6 +116,15 @@ class OfertaEntradaSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
     price = serializers.CharField(max_length=20)
     duration = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
+    photos = serializers.ListField(child=serializers.DictField(), required=False, default=list)
+
+    def validate_photos(self, v):
+        if len(v) > FOTOS_POR_OFERTA:
+            raise serializers.ValidationError(f'Máximo {FOTOS_POR_OFERTA} fotografías por oferta.')
+        try:
+            return [UUID(str(f.get('id'))) for f in v]  # del formulario solo importa el id
+        except ValueError:
+            raise serializers.ValidationError('Una fotografía no es válida. Vuelve a subirla.')
 
     def validate_price(self, v):
         n = precio_clp(v)
@@ -173,6 +193,14 @@ class SolicitudEntradaSerializer(serializers.Serializer):
             raise serializers.ValidationError('Ingresa al menos 3 productos o servicios.')
         if len(v) > 30:
             raise serializers.ValidationError('Máximo 30 productos o servicios.')
+        ids = [i for o in v for i in o['photos']]
+        if ids:
+            # Libres, o de la misma ficha cuando se está corrigiendo: nunca las de otra pyme
+            libres = Q(oferta__isnull=True)
+            if self.context.get('pyme'):
+                libres |= Q(oferta__pyme=self.context['pyme'])
+            if len(set(ids)) != len(ids) or Foto.objects.filter(libres, pk__in=ids).count() != len(ids):
+                raise serializers.ValidationError('Una fotografía no está disponible. Quítala y vuelve a subirla.')
         return v
 
     def validate_comuna(self, v):
@@ -214,10 +242,14 @@ class SolicitudEntradaSerializer(serializers.Serializer):
             for o in d['offers']
         ]
 
+    @staticmethod
+    def fotos(d) -> list[list[UUID]]:
+        return [o['photos'] for o in d['offers']]
+
     @transaction.atomic
     def create(self, d):
         p = Pyme.objects.create(email=d['email'], idioma=d['lang'], **self.campos(d))
-        Oferta.objects.bulk_create([Oferta(pyme=p, orden=i, **o) for i, o in enumerate(self.ofertas(d))])
+        crear_ofertas(p, self.ofertas(d), self.fotos(d))
         registrar(p, None, 'Solicitud recibida', 'Estado inicial: Pendiente')
         correos.acuse_recibo(p)
         return p
@@ -231,7 +263,7 @@ def formulario_de(p: Pyme) -> dict:
         'phone': p.telefono, 'whatsapp': p.whatsapp,
         'offers': [
             {'id': str(o.id), 'kind': o.tipo, 'name': o.nombre, 'price': f'$ {_miles(o.precio_clp, ".")}',
-             'duration': o.duracion, 'photos': []}
+             'duration': o.duracion, 'photos': [foto_json(f) for f in o.fotos.all()]}
             for o in p.ofertas.all()
         ],
         # Una ficha sin horario (solo «previa reserva», cargada por el guía) no calza con el formulario, que exige uno
@@ -289,6 +321,7 @@ class SolicitudAdminSerializer(serializers.ModelSerializer):
     def get_offers(self, p):
         return [
             {'id': str(o.id), 'kind': o.get_tipo_display(), 'name': o.nombre, 'price': o.precio_clp,
+             'photos': [foto_json(f) for f in o.fotos.all()],
              **({'duration': o.duracion} if o.duracion else {})}
             for o in p.ofertas.all()
         ]

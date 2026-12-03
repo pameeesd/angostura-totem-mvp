@@ -195,6 +195,19 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
         </div>
       </Card>
 
+      {r.offers.some((o) => o.photos?.length) && (
+        <Card title="Fotografías">
+          <div className="adm-fotos">
+            {r.offers.flatMap((o) => (o.photos ?? []).map((f) => (
+              <a key={f.id} href={f.url} target="_blank" rel="noopener noreferrer">
+                <img src={f.url} alt={f.name} />
+                <span>{o.name}</span>
+              </a>
+            )))}
+          </div>
+        </Card>
+      )}
+
       <div className="adm-grid">
         <Card title="Horarios">
           {r.hours ? <p>{r.hours.days}, {r.hours.from}–{r.hours.to}.{r.hours.byReservation ? ' Atención previa reserva.' : ''}</p> : <p className="adm-muted">No indicó horarios (se mostrará «Atención previa reserva»).</p>}

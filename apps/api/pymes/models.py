@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -145,6 +147,27 @@ class Oferta(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class Foto(models.Model):
+    """Foto de una oferta. Se sube antes de enviar el formulario y se vincula al recibir la solicitud.
+
+    El id (UUID) es imposible de adivinar: solo quien subió la foto puede adjuntarla.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    oferta = models.ForeignKey(Oferta, on_delete=models.SET_NULL, null=True, blank=True, related_name='fotos')
+    ruta = models.CharField(max_length=100)
+    almacen = models.CharField('almacén', max_length=10)  # 'supabase' o 'local'
+    nombre = models.CharField('nombre original', max_length=120, blank=True)
+    orden = models.PositiveSmallIntegerField(default=0)
+    creada = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['orden', 'creada']
+
+    def __str__(self):
+        return self.nombre or self.ruta
 
 
 class TokenActualizacion(models.Model):

@@ -139,3 +139,8 @@ def precio_clp(v) -> int | None:
         return None
     n = int(d)
     return n if n > 0 else None
+
+
+# Fotos de las ofertas
+FOTO_MAX_BYTES = 5 * 1024 * 1024
+FOTOS_POR_OFERTA = 5

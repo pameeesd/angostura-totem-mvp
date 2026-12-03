@@ -1,16 +1,57 @@
+import { useSyncExternalStore } from 'react'
 import { api, DEMO_MODE } from '../lib/api'
 import { translate, type Lang } from './texts'
-import type { FormData } from './types'
+import { uidFor, type FormData, type Photo } from './types'
 
 /**
  * Servicios del formulario de registro.
  *  - submitRegistro → POST /api/v1/solicitudes/ (estado inicial «Pendiente», RF-06). El backend repite todas las
- *    validaciones y responde { id: 'ANG-2026-0001' }. Las fotos todavía no se suben (falta el almacenamiento).
+ *    validaciones y responde { id: 'ANG-2026-0001' }.
+ *  - subirFoto      → POST /api/v1/fotos/ al elegir cada foto; la solicitud solo lleva sus ids.
  *  - suggestDescription → SIMULADO: módulo de IA complementario y no bloqueante (RF-05 / requisitos §2).
  * Para probar los estados de error: ?envio=error  y  ?ia=error en la URL.
  */
 const flag = (k: string) => new URLSearchParams(location.search).get(k)
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Lado mayor de la foto que se sube. Redibujarla además descarta los metadatos (p. ej. la ubicación GPS). */
+const LADO_MAX = 1600
+
+export class FotoIlegible extends Error {}
+
+async function reducir(archivo: File): Promise<Blob> {
+  const img = await createImageBitmap(archivo, { imageOrientation: 'from-image' }).catch(() => { throw new FotoIlegible() })
+  const k = Math.min(1, LADO_MAX / Math.max(img.width, img.height))
+  const lienzo = document.createElement('canvas')
+  lienzo.width = Math.round(img.width * k)
+  lienzo.height = Math.round(img.height * k)
+  const ctx = lienzo.getContext('2d')!
+  ctx.fillStyle = '#fff' // las zonas transparentes de un PNG quedarían negras en JPG
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height)
+  ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height)
+  img.close()
+  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new FotoIlegible())), 'image/jpeg', 0.85))
+}
+
+/** Cuántas fotos se están subiendo: mientras haya alguna no se puede enviar la solicitud. */
+let enCurso = 0
+const oyentes = new Set<() => void>()
+const contar = (n: number) => { enCurso += n; oyentes.forEach((f) => f()) }
+export const useSubiendoFotos = () =>
+  useSyncExternalStore((f) => { oyentes.add(f); return () => oyentes.delete(f) }, () => enCurso > 0)
+
+export async function subirFoto(archivo: File): Promise<Photo> {
+  contar(1)
+  try {
+    const imagen = await reducir(archivo)
+    if (DEMO_MODE) return { id: uidFor(), name: archivo.name, url: URL.createObjectURL(imagen) }
+    const cuerpo = new globalThis.FormData() // «FormData» a secas es el tipo del formulario
+    cuerpo.append('archivo', imagen, archivo.name)
+    return await api<Photo>('/api/v1/fotos/', { method: 'POST', body: cuerpo })
+  } finally {
+    contar(-1)
+  }
+}
 
 /** Datos para retomar una solicitud observada: lo que devuelve «abrir» el enlace del correo. */
 export interface Correccion {

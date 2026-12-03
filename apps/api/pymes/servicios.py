@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from . import correos
 from .constantes import EN_REVISION, RUBRO_A_CATEGORIA, Estado
-from .models import Auditoria, Categoria, Oferta, Pyme, TokenActualizacion
+from .models import Auditoria, Categoria, Foto, Oferta, Pyme, TokenActualizacion
 
 
 class ReglaNegocio(Exception):
@@ -43,6 +43,14 @@ def registrar(pyme: Pyme, user, accion: str, detalle: str = '', anterior: dict |
 def _exigir_estado(pyme: Pyme, permitidos, accion: str) -> None:
     if pyme.estado not in permitidos:
         raise ReglaNegocio(f'No se puede {accion} una ficha en estado «{pyme.get_estado_display()}».')
+
+
+def crear_ofertas(pyme: Pyme, ofertas: list[dict], fotos: list[list]) -> None:
+    """Crea las ofertas de la ficha y les vincula las fotos ya subidas, respetando el orden."""
+    for i, (datos, ids) in enumerate(zip(ofertas, fotos)):
+        oferta = Oferta.objects.create(pyme=pyme, orden=i, **datos)
+        for j, pk in enumerate(ids):
+            Foto.objects.filter(pk=pk).update(oferta=oferta, orden=j)
 
 
 def categoria_sugerida(pyme: Pyme) -> str | None:
@@ -121,12 +129,13 @@ CAMPOS_CORREGIBLES = ('nombre', 'rubro', 'rut', 'telefono', 'whatsapp', 'dias', 
                       'previa_reserva', 'direccion', 'comuna', 'lat', 'lng', 'descripcion_es', 'descripcion_desde_ia')
 
 
-def corregir(t: TokenActualizacion, campos: dict, ofertas: list[dict], idioma: str) -> Pyme:
+def corregir(t: TokenActualizacion, campos: dict, ofertas: list[dict], fotos: list[list], idioma: str) -> Pyme:
     """Aplica las correcciones del solicitante: deja la ficha «Pendiente» y registra los valores anteriores."""
     pyme = t.pyme
     anterior = {k: getattr(pyme, k) for k in CAMPOS_CORREGIBLES}
     anterior['ofertas'] = [
-        {'tipo': o.tipo, 'nombre': o.nombre, 'precio_clp': o.precio_clp, 'duracion': o.duracion}
+        {'tipo': o.tipo, 'nombre': o.nombre, 'precio_clp': o.precio_clp, 'duracion': o.duracion,
+         'fotos': [str(f.pk) for f in o.fotos.all()]}
         for o in pyme.ofertas.all()
     ]
     anterior['observacion'] = pyme.observacion
@@ -142,7 +151,7 @@ def corregir(t: TokenActualizacion, campos: dict, ofertas: list[dict], idioma: s
     pyme.idioma = idioma
     pyme.save()
     pyme.ofertas.all().delete()
-    Oferta.objects.bulk_create([Oferta(pyme=pyme, orden=i, **o) for i, o in enumerate(ofertas)])
+    crear_ofertas(pyme, ofertas, fotos)  # las fotos quitadas quedan sin oferta (no se publican)
     t.usado = timezone.now()
     t.save(update_fields=['usado'])
     registrar(pyme, None, 'Corrección recibida del solicitante',

@@ -19,6 +19,8 @@ export interface Place {
   desc: Bi
   dir: string
   redes: Channel[]
+  /** Direcciones de las fotos de sus ofertas */
+  fotos?: string[]
 }
 
 /**

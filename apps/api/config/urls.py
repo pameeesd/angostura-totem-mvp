@@ -1,5 +1,7 @@
 import os
 
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
@@ -16,3 +18,6 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),
     path('api/v1/', include('pymes.urls')),
 ]
+
+# Fotos guardadas en disco, solo en desarrollo (`static` no agrega nada con DEBUG=False)
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

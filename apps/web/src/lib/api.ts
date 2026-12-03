@@ -48,7 +48,8 @@ function messageOf(data: unknown, status: number): string {
 export async function api<T>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal; cache?: RequestCache } = {}): Promise<T> {
   const method = (opts.method ?? 'GET').toUpperCase()
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  const archivo = opts.body instanceof FormData // subida de archivos: el navegador pone el Content-Type
+  if (opts.body !== undefined && !archivo) headers['Content-Type'] = 'application/json'
   if (method !== 'GET' && csrfToken) headers['X-CSRFToken'] = csrfToken
 
   let res: Response
@@ -56,7 +57,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
     res = await fetch(BASE + path, {
       method,
       headers,
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      body: opts.body === undefined ? undefined : archivo ? (opts.body as FormData) : JSON.stringify(opts.body),
       credentials: 'include',
       signal: opts.signal,
       cache: opts.cache,

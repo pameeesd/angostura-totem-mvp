@@ -31,6 +31,7 @@ Abre `http://localhost:5173/admin` y entra con la cuenta del guía.
 | POST | `solicitudes/` | público, 20/h por IP | Formulario de registro (`FormData` tal cual). Responde `{ id: "ANG-2026-0001" }`. |
 | POST | `solicitudes/corregir/abrir/` | público, 20/h por IP | `{ token }` → ficha precargada para corregir. No gasta el enlace. 404 si no sirve. |
 | PUT | `solicitudes/corregir/` | público, 20/h por IP | `{ token, …FormData }` → aplica la corrección, ficha vuelve a PENDIENTE, gasta el enlace. |
+| POST | `fotos/` | público, 100/h por IP | multipart `archivo` (JPG, PNG o WebP, máx. 5 MB). Responde `{ id, url, name }`. |
 | GET | `salud/` | público | Keep-alive de Render. |
 | GET | `auth/me/` | público | Sesión actual + token CSRF. |
 | POST | `auth/login/` · `auth/logout/` | público / sesión | Sesión de Django (cookie HttpOnly). |
@@ -118,6 +119,26 @@ queda en el historial con los valores anteriores. Diseño y reglas: `docs/rectif
 - Esta función agregó la migración `0002_rectificacion_por_enlace` (aditiva: tabla de tokens y dos columnas con
   valor por defecto). Hay que aplicarla en cada base: `python manage.py migrate`.
 
+## Fotos de las ofertas (Supabase Storage)
+
+El formulario sube cada foto al elegirla (la reduce a 1600 px en el navegador, lo que además descarta la ubicación
+GPS) y la solicitud solo lleva sus ids. Máximo 5 por oferta. Se muestran en el panel del guía y, una vez aprobada la
+ficha, en el tótem.
+
+Configuración (una vez):
+
+1. En Supabase: **Storage → New bucket**, nombre `ofertas`, marcado como **Public**.
+2. En `apps/api/.env`: `SUPABASE_URL` (la *Project URL*, `https://xxxx.supabase.co`) y `SUPABASE_SERVICE_KEY` (clave
+   `service_role` o *secret key*, en **Project Settings → API Keys**). La clave es secreta: nunca en el front, en git
+   ni en el chat.
+3. `python manage.py migrate` (migración `0003_fotos`) y `python manage.py probar_fotos`.
+
+Sin esas claves, en desarrollo las fotos se guardan en `apps/api/media/` y **solo se ven en ese computador**; con la
+base compartida, configúralas en todos los equipos. En producción sin claves, la subida responde 503.
+
+Límites conocidos: el bucket es público (la dirección es imposible de adivinar, pero quien la tenga ve la foto aunque
+la ficha no esté aprobada) y las fotos quitadas o nunca enviadas quedan almacenadas.
+
 ## Despliegue en Render + Supabase
 
 1. **Supabase**: crea el proyecto y copia la cadena del *Session pooler* (puerto 5432) con `?sslmode=require`.
@@ -126,7 +147,8 @@ queda en el historial con los valores anteriores. Diseño y reglas: `docs/rectif
    - Start command: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60`
    - Variables: `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY`, `DATABASE_URL`, `CSRF_TRUSTED_ORIGINS` (URL del front),
      `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER` (ver «Correo (API de Gmail)»),
-     `FRONTEND_URL` (URL pública del formulario, para el enlace de corrección), `DEMO_RESET_ENABLED=false`.
+     `FRONTEND_URL` (URL pública del formulario, para el enlace de corrección), `SUPABASE_URL`,
+     `SUPABASE_SERVICE_KEY` (ver «Fotos de las ofertas»), `DEMO_RESET_ENABLED=false`.
 3. Crea la cuenta del guía desde la *Shell* de Render: `python manage.py crear_guia correo@… --nombre "…"`.
 4. **Frontend**, dos opciones:
    - *Recomendada*: Static Site de Render con una regla *Rewrite* `/api/*` → `https://<tu-api>.onrender.com/api/*`.
@@ -136,5 +158,5 @@ queda en el historial con los valores anteriores. Diseño y reglas: `docs/rectif
 
 ## Pendiente (no incluido todavía)
 
-- Subida de fotos de la oferta (sugerido: Supabase Storage).
+- Limpieza de fotos que ya no están en ninguna ficha.
 - Sugerencia de descripción con IA (el formulario la sigue simulando).

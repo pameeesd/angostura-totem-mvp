@@ -3,7 +3,8 @@ import type { Errors } from '../validate'
 
 export interface StepProps {
   form: FormData
-  set: (patch: Partial<FormData>) => void
+  /** Acepta una función cuando el cambio llega tarde (p. ej. al terminar de subir una foto) */
+  set: (patch: Partial<FormData> | ((f: FormData) => Partial<FormData>)) => void
   errors: Errors
   /** Mostrar errores (después de intentar continuar) */
   show: boolean
