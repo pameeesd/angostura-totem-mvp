@@ -139,6 +139,7 @@ class SolicitudEntradaSerializer(serializers.Serializer):
     pinConfirmed = serializers.BooleanField()
     description = serializers.CharField(max_length=1500, required=False, allow_blank=True, default='')
     descFromAi = serializers.BooleanField(required=False, default=False)
+    lang = serializers.ChoiceField(choices=['es', 'en'], required=False, default='es')  # idioma de los correos
 
     def to_internal_value(self, data):
         if hasattr(data, 'copy'):
@@ -193,24 +194,53 @@ class SolicitudEntradaSerializer(serializers.Serializer):
             raise serializers.ValidationError({'lat': 'La ubicación está fuera de Santa Bárbara y Quilaco.'})
         return attrs
 
-    @transaction.atomic
-    def create(self, d):
+    @staticmethod
+    def campos(d) -> dict:
+        """Datos validados → campos de `Pyme` (sin el correo, que no cambia al corregir)."""
         q = lambda v: Decimal(str(v)).quantize(SEIS_DECIMALES, rounding=ROUND_HALF_UP)  # noqa: E731
-        p = Pyme.objects.create(
-            nombre=d['name'], rubro=d['rubro'], rut=d['rut'], email=d['email'],
+        return dict(
+            nombre=d['name'], rubro=d['rubro'], rut=d['rut'],
             telefono=d['phone'], whatsapp=d['whatsapp'],
             dias=d['days'], hora_desde=d['desde'], hora_hasta=d['hasta'], previa_reserva=d['byReservation'],
             direccion=d['address'].strip(), comuna=d['comuna'], lat=q(d['lat']), lng=q(d['lng']),
             descripcion_es=d['description'].strip(), descripcion_desde_ia=d['descFromAi'],
         )
-        Oferta.objects.bulk_create([
-            Oferta(pyme=p, orden=i, tipo=o['kind'], nombre=o['name'].strip(), precio_clp=o['price'],
-                   duracion=o.get('duration', '').strip() if o['kind'] == Oferta.Tipo.SERVICIO else '')
-            for i, o in enumerate(d['offers'])
-        ])
+
+    @staticmethod
+    def ofertas(d) -> list[dict]:
+        return [
+            dict(tipo=o['kind'], nombre=o['name'].strip(), precio_clp=o['price'],
+                 duracion=o.get('duration', '').strip() if o['kind'] == Oferta.Tipo.SERVICIO else '')
+            for o in d['offers']
+        ]
+
+    @transaction.atomic
+    def create(self, d):
+        p = Pyme.objects.create(email=d['email'], idioma=d['lang'], **self.campos(d))
+        Oferta.objects.bulk_create([Oferta(pyme=p, orden=i, **o) for i, o in enumerate(self.ofertas(d))])
         registrar(p, None, 'Solicitud recibida', 'Estado inicial: Pendiente')
         correos.acuse_recibo(p)
         return p
+
+
+def formulario_de(p: Pyme) -> dict:
+    """Ficha → `FormData` del formulario, para precargar la corrección. El pin debe reconfirmarse."""
+    comuna = next((k for k, v in COMUNAS.items() if v == p.comuna), '')
+    return {
+        'name': p.nombre, 'rubro': p.rubro, 'rut': p.rut, 'email': p.email,
+        'phone': p.telefono, 'whatsapp': p.whatsapp,
+        'offers': [
+            {'id': str(o.id), 'kind': o.tipo, 'name': o.nombre, 'price': f'$ {_miles(o.precio_clp, ".")}',
+             'duration': o.duracion, 'photos': []}
+            for o in p.ofertas.all()
+        ],
+        # Una ficha sin horario (solo «previa reserva», cargada por el guía) no calza con el formulario, que exige uno
+        'days': p.dias or Dias.MAR_DOM.value, 'from': _hhmm(p.hora_desde) or '10:00', 'to': _hhmm(p.hora_hasta) or '18:00',
+        'byReservation': p.previa_reserva,
+        'address': p.direccion, 'comuna': comuna, 'lat': float(p.lat), 'lng': float(p.lng),
+        'pinConfirmed': False,
+        'description': p.descripcion_es, 'descFromAi': p.descripcion_desde_ia,
+    }
 
 
 # --------------------------------------------------------------------------------------------
@@ -242,6 +272,7 @@ class SolicitudAdminSerializer(serializers.ModelSerializer):
     observation = serializers.SerializerMethodField()
     rejection = serializers.SerializerMethodField()
     audit = serializers.SerializerMethodField()
+    corregida = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Pyme
@@ -249,6 +280,7 @@ class SolicitudAdminSerializer(serializers.ModelSerializer):
             'id', 'code', 'status', 'createdAt', 'name', 'rubro', 'rubroId', 'categoria', 'categoriaSugerida',
             'rut', 'email', 'phone', 'whatsapp', 'offers', 'hours', 'address', 'comuna', 'lat', 'lng',
             'description', 'descriptionEn', 'descFromAi', 'checks', 'observation', 'rejection', 'audit',
+            'corregida',
         ]
 
     def get_categoriaSugerida(self, p):

@@ -19,6 +19,7 @@ from .permissions import es_guia
 from .serializers import (
     AprobarSerializer, CatalogoSerializer, CategoriaSerializer, EdicionSerializer, MensajeSerializer,
     RechazoSerializer, SolicitudAdminSerializer, SolicitudEntradaSerializer, VerificacionesSerializer,
+    formulario_de,
 )
 
 
@@ -67,6 +68,57 @@ class SolicitudCrearView(Publica):
         s.is_valid(raise_exception=True)
         pyme = s.save()
         return Response({'id': pyme.codigo}, status=status.HTTP_201_CREATED)
+
+
+TOKEN_INVALIDO = 'Este enlace no es válido o ya fue usado.'
+
+
+def _sin_enlace():
+    # Mismo mensaje para inexistente, vencido o usado: no se revela cuál es el caso
+    return Response({'detail': TOKEN_INVALIDO}, status=status.HTTP_404_NOT_FOUND)
+
+
+class CorreccionAbrirView(Publica):
+    """POST /api/v1/solicitudes/corregir/abrir/ {token} — devuelve la ficha para precargar el formulario.
+
+    No gasta el token (la persona puede recargar la página). El token va en el cuerpo, no en la URL del API.
+    """
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'correcciones'
+
+    def post(self, request):
+        t = servicios.token_valido(request.data.get('token'))
+        if t is None:
+            return _sin_enlace()
+        p = Pyme.objects.prefetch_related('ofertas').get(pk=t.pyme_id)
+        r = Response({
+            'code': p.codigo, 'name': p.nombre, 'observation': p.observacion,
+            'expiresAt': t.expira.isoformat(), 'form': formulario_de(p),
+        })
+        r['Cache-Control'] = 'no-store'
+        return r
+
+
+class CorreccionEnviarView(Publica):
+    """PUT /api/v1/solicitudes/corregir/ {token, …FormData} — aplica la corrección y gasta el token."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'correcciones'
+
+    def put(self, request):
+        token = request.data.get('token')
+        if servicios.token_valido(token) is None:
+            return _sin_enlace()
+        s = SolicitudEntradaSerializer(data=request.data)
+        s.is_valid(raise_exception=True)  # datos inválidos: 400 y el token sigue vivo
+        d = s.validated_data
+        with transaction.atomic():
+            t = servicios.token_valido(token, bloquear=True)  # revalida con la fila bloqueada (doble envío)
+            if t is None:
+                return _sin_enlace()
+            pyme = servicios.corregir(t, s.campos(d), s.ofertas(d), d['lang'])
+        return Response({'id': pyme.codigo})
 
 
 # --------------------------------------------------------------------------------------------

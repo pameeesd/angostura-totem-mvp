@@ -121,7 +121,7 @@ flowchart TD
     CorreoPrivado --> EnviarSolicitud[Envía solicitud de postulación a la API]
     
     EnviarSolicitud --> ServidorGuarda[API almacena registro en estado PENDIENTE]
-    ServidorGuarda --> AcuseRecibo[Resend envía correo de acuse de recibo a la pyme]
+    ServidorGuarda --> AcuseRecibo[El sistema envía correo de acuse de recibo a la pyme]
     AcuseRecibo --> FinPendiente([En espera de revisión administrativa])
 ```
 

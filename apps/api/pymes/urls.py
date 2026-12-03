@@ -12,6 +12,8 @@ urlpatterns = [
     path('catalogo/', views.CatalogoView.as_view(), name='catalogo'),
     path('categorias/', views.CategoriasView.as_view(), name='categorias'),
     path('solicitudes/', views.SolicitudCrearView.as_view(), name='solicitud-crear'),
+    path('solicitudes/corregir/abrir/', views.CorreccionAbrirView.as_view(), name='correccion-abrir'),
+    path('solicitudes/corregir/', views.CorreccionEnviarView.as_view(), name='correccion-enviar'),
     # Sesión del guía
     path('auth/me/', views.MeView.as_view(), name='auth-me'),
     path('auth/login/', views.LoginView.as_view(), name='auth-login'),

@@ -129,6 +129,7 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
       </header>
 
       {actionErr && <p className="adm-alert err" role="alert"><b>No se pudo completar la acción:</b> {actionErr}</p>}
+      {r.corregida && r.status === 'PENDIENTE' && <p className="adm-alert warn"><b>Corregida por el solicitante:</b> revisa de nuevo el RUT y la ubicación; las verificaciones se reiniciaron. El detalle de lo que cambió está en el historial.</p>}
       {r.status === 'OBSERVADA' && r.observation && <p className="adm-alert warn"><b>Observación enviada:</b> {r.observation}</p>}
       {r.status === 'RECHAZADA' && r.rejection && <p className="adm-alert err"><b>Rechazada{r.rejection.final ? ' (definitivo, sin reenvío)' : ''}:</b> {r.rejection.reason}</p>}
       {!terr && r.status !== 'RECHAZADA' && <p className="adm-alert err"><b>Fuera del territorio:</b> la comuna «{r.comuna}» no es Santa Bárbara ni Quilaco. Solo se puede rechazar (RN-03).</p>}

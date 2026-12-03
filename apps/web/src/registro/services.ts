@@ -12,7 +12,24 @@ import type { FormData } from './types'
 const flag = (k: string) => new URLSearchParams(location.search).get(k)
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export async function submitRegistro(data: FormData): Promise<{ id: string }> {
+/** Datos para retomar una solicitud observada: lo que devuelve «abrir» el enlace del correo. */
+export interface Correccion {
+  code: string
+  name: string
+  observation: string
+  expiresAt: string
+  form: FormData
+}
+
+/** POST /api/v1/solicitudes/corregir/abrir/ — no gasta el token. Lanza ApiError 404 si el enlace no sirve. */
+export const abrirCorreccion = (token: string) =>
+  api<Correccion>('/api/v1/solicitudes/corregir/abrir/', { method: 'POST', body: { token } })
+
+/** PUT /api/v1/solicitudes/corregir/ — aplica las correcciones y gasta el token. */
+export const enviarCorreccion = (token: string, data: FormData, lang: Lang) =>
+  api<{ id: string }>('/api/v1/solicitudes/corregir/', { method: 'PUT', body: { ...data, lang, token } })
+
+export async function submitRegistro(data: FormData, lang: Lang): Promise<{ id: string }> {
   if (flag('envio') === 'error') {
     await wait(800)
     throw new Error('network')
@@ -24,7 +41,7 @@ export async function submitRegistro(data: FormData): Promise<{ id: string }> {
     return { id: `ANG-${new Date().getFullYear()}-0${n}` }
   }
   try {
-    return await api<{ id: string }>('/api/v1/solicitudes/', { method: 'POST', body: data })
+    return await api<{ id: string }>('/api/v1/solicitudes/', { method: 'POST', body: { ...data, lang } })
   } catch (e) {
     console.error('Envío de la solicitud rechazado por la API:', e) // el detalle por campo queda en la consola
     throw e

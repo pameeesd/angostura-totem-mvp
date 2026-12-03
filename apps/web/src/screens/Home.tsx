@@ -11,6 +11,7 @@ import PymesSection from '../components/PymesSection'
 import OnScreenKeyboard from '../components/OnScreenKeyboard'
 import { useI18n } from '../i18n'
 import { useCatalog } from '../data/catalog'
+import { placeKey } from '../data/places'
 import type { CatId } from '../data/categories'
 import sun from '../assets/illustrations/sun-glasses.png'
 import birds from '../assets/illustrations/birds-flock.webp'
@@ -21,9 +22,9 @@ import './Home.css'
 interface Props {
   activeCat: CatId
   onSetCat: (c: CatId) => void
-  /** Índice en PLACES de la ficha abierta (null = cerrada) */
-  selected: number | null
-  onSelect: (i: number | null) => void
+  /** Clave (placeKey) del lugar con la ficha abierta; null = cerrada */
+  selectedKey: string | null
+  onSelectKey: (k: string | null) => void
   query: string
   onQuery: React.Dispatch<React.SetStateAction<string>>
   /** Cambia cada vez que se reinicia la sesión (página arriba y teclado cerrado) */
@@ -31,9 +32,13 @@ interface Props {
 }
 
 /** Pantalla principal: mapa con filtros, parque y listado de pymes, sobre el paisaje. */
-export default function Home({ activeCat, onSetCat, selected, onSelect, query, onQuery, session }: Props) {
+export default function Home({ activeCat, onSetCat, selectedKey, onSelectKey, query, onQuery, session }: Props) {
   const { t } = useI18n()
   const { places: PLACES } = useCatalog()
+  // La posición se calcula en cada render a partir de la clave: sobrevive a los refrescos del catálogo
+  const found = selectedKey === null ? -1 : PLACES.findIndex((p) => placeKey(p) === selectedKey)
+  const selected = found >= 0 ? found : null
+  const onSelect = (i: number | null) => onSelectKey(i === null ? null : placeKey(PLACES[i]))
   const scrollerRef = useRef<HTMLDivElement>(null)
   const pymesRef = useRef<HTMLElement>(null)
   const searchRef = useRef<HTMLLabelElement>(null)
@@ -85,10 +90,10 @@ export default function Home({ activeCat, onSetCat, selected, onSelect, query, o
     setKbOpen(false)
   }, [session])
 
-  // Si el catálogo se actualizó desde la API y la ficha abierta ya no existe, se cierra
+  // Si el lugar de la ficha abierta dejó de estar publicado, se cierra
   useEffect(() => {
-    if (selected !== null && selected >= PLACES.length) onSelect(null)
-  }, [PLACES, selected, onSelect])
+    if (selectedKey !== null && found < 0) onSelectKey(null)
+  }, [selectedKey, found, onSelectKey])
 
   // Desde el chat: vuelve al mapa, abre la ficha y centra el lugar (el chat se minimiza a la burbuja)
   const showPlace = (i: number) => {

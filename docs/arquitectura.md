@@ -62,7 +62,8 @@
 - **Servicios adoptados para ensayos y entrega académica:**
   - **Backend API:** Despliegue en **Render** (plan Web Service Free). Se registra el efecto de suspensión por inactividad (*cold start* de 30 a 50 segundos tras 15 minutos sin uso); para defensas y pruebas se contempla un script de *keep-alive*.
   - **Base de datos:** Instancia gestionada de **PostgreSQL en Supabase** (plan Free), asegurando respaldos automáticos, SSL y persistencia de auditoría.
-  - **Servicio de correo transaccional:** **Resend** (plan Free de hasta 3.000 correos/mes) para la entrega del enlace seguro de actualización de datos al solicitante y notificaciones de dictamen.
+  - **Servicio de correo transaccional:** **API de Gmail** (HTTPS, OAuth 2.0, cuenta de Gmail del proyecto) para el acuse de recibo, las notificaciones de dictamen y el enlace seguro de actualización de datos al solicitante. Operación y renovación de la clave: `apps/api/README.md` → «Correo (API de Gmail)».
+  - **Actualización 03/12/2026:** este punto decía *Resend*. Se cambió porque Render gratis bloquea los puertos SMTP (25, 465 y 587) desde septiembre de 2025 (verificado en su changelog), y Resend por SMTP no habría funcionado en ese plan. La API de Gmail usa HTTPS (no se bloquea), no exige dominio propio y mantiene el costo en $0 CLP. Límite: tope diario de envíos de una cuenta de Gmail normal.
 - **Protocolo de medición de rendimiento (DEC-35):** Las metas de apertura de ficha (≤ 2 s) y vista útil (≤ 5 s) se registrarán sobre muestras completas en el hardware real, distinguiendo efectos de caché caliente de cargas en frío.
 
 ---
@@ -74,7 +75,7 @@
 | **Motor y teselas de mapa** | MapTiler | Free Tier | 100.000 créditos / mes | **$0 CLP** |
 | **API Backend (DRF)** | Render | Free Web Service | 750 horas de cómputo / mes | **$0 CLP** |
 | **Base de datos PostgreSQL** | Supabase | Free Tier | 500 MB almacenamiento / 2 proyectos | **$0 CLP** |
-| **Servicio de correos** | Resend | Free Tier | 3.000 correos / mes (100 / día) | **$0 CLP** |
+| **Servicio de correos** | Google (API de Gmail) | Cuenta de Gmail | Tope diario de envíos de una cuenta normal | **$0 CLP** |
 | **Librería de mapas** | MapLibre GL | Open Source (BSD-3) | Ilimitado | **$0 CLP** |
 | **Total recurrente mensual** | — | — | **Operación completa del piloto** | **$0 CLP** |
 
@@ -102,7 +103,7 @@
                                              │
                        ┌─────────────────────┴─────────────────────┐
                        ▼                                           ▼
-          [ PostgreSQL en Supabase ]                     [ Servicio Resend ]
+          [ PostgreSQL en Supabase ]                     [ API de Gmail ]   
           - Tablas: Pymes, Fichas, Coordenadas          - Correo acuse y enlace seguro
           - Solicitudes, Revisiones, Historial          - Notificación de rechazo/visación
 ```

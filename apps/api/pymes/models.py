@@ -75,6 +75,11 @@ class Pyme(models.Model):
     descripcion_en = models.TextField('descripción (inglés)', blank=True)
     descripcion_desde_ia = models.BooleanField(default=False)
 
+    # Idioma en que la persona llenó el formulario: los correos le llegan en ese idioma
+    idioma = models.CharField(max_length=2, choices=[('es', 'Español'), ('en', 'English')], default='es')
+    # True si el solicitante corrigió la ficha tras una observación; el guía la ve marcada hasta dictaminar
+    corregida = models.BooleanField(default=False)
+
     # Revisión del guía (RN-04)
     rut_verificado = models.BooleanField('RUT revisado en el SII', default=False)
     ubicacion_verificada = models.BooleanField('ubicación validada', default=False)
@@ -140,6 +145,26 @@ class Oferta(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class TokenActualizacion(models.Model):
+    """Enlace de un solo uso para que la pyme corrija su solicitud tras una observación (docs/rectificacion-por-enlace.md).
+
+    Solo se guarda el hash del token: el valor original existe únicamente en el correo enviado al solicitante.
+    """
+
+    pyme = models.ForeignKey(Pyme, on_delete=models.CASCADE, related_name='tokens')
+    token_hash = models.CharField(max_length=64, unique=True)
+    creado = models.DateTimeField(default=timezone.now)
+    expira = models.DateTimeField()
+    usado = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'token de actualización'
+        verbose_name_plural = 'tokens de actualización'
+
+    def __str__(self):
+        return f'{self.pyme.codigo} · {"usado" if self.usado else "vigente hasta " + self.expira:%Y-%m-%d}'
 
 
 class Auditoria(models.Model):

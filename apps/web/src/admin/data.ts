@@ -69,6 +69,8 @@ export interface Request {
   /** Verificaciones manuales del guía antes de aprobar */
   checks: { rut: boolean; location: boolean }
   observation: string | null
+  /** El solicitante corrigió la ficha desde el enlace del correo; sigue marcada hasta el próximo dictamen */
+  corregida?: boolean
   rejection: { reason: string; final: boolean } | null
   audit: AuditEntry[]
 }

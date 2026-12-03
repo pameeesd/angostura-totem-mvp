@@ -92,11 +92,14 @@ TEMPLATES = [
 # --- Base de datos ---
 # DATABASE_URL vacía (o ausente) = SQLite local, sin instalar nada.
 if env('DATABASE_URL'):
-    DATABASES = {
-        'default': dj_database_url.parse(
-            env('DATABASE_URL'), conn_max_age=int(env('DB_CONN_MAX_AGE', '60')), conn_health_checks=True,
-        )
-    }
+    _db = dj_database_url.parse(
+        env('DATABASE_URL'), conn_max_age=int(env('DB_CONN_MAX_AGE', '60')), conn_health_checks=True,
+    )
+    # Una base remota (Supabase) exige conexión cifrada aunque la URL no lo indique: sin esto, psycopg usa
+    # «prefer» y aceptaría una conexión sin cifrar. Solo se omite para una base local (localhost).
+    if 'postgresql' in _db['ENGINE'] and _db.get('HOST') not in ('', 'localhost', '127.0.0.1', '::1'):
+        _db.setdefault('OPTIONS', {}).setdefault('sslmode', env('DB_SSLMODE', 'require'))
+    DATABASES = {'default': _db}
 else:
     DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
 if env_bool('DB_DISABLE_SERVER_SIDE_CURSORS'):
@@ -133,6 +136,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'solicitudes': env('SOLICITUDES_RATE', '20/hour'),
         'login': '10/min',
+        'correcciones': env('CORRECCIONES_RATE', '20/hour'),
     },
 }
 
@@ -155,19 +159,25 @@ if not DEBUG:
     SECURE_REDIRECT_EXEMPT = [r'^api/v1/salud/$']
     SECURE_CONTENT_TYPE_NOSNIFF = True
 
-# --- Correo (Resend por SMTP, ADR-05) ---
-if resend_key := env('RESEND_API_KEY'):
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST = 'smtp.resend.com'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-    EMAIL_HOST_USER = 'resend'
-    EMAIL_HOST_PASSWORD = resend_key
-    EMAIL_TIMEOUT = 10
+# --- Correo: API de Gmail por HTTPS (ADR-05; el SMTP está bloqueado en Render gratis) ---
+# Cómo configurarlo y renovar la clave: apps/api/README.md, sección «Correo (API de Gmail)».
+GMAIL_CLIENT_ID = env('GMAIL_CLIENT_ID')
+GMAIL_CLIENT_SECRET = env('GMAIL_CLIENT_SECRET')
+GMAIL_REFRESH_TOKEN = env('GMAIL_REFRESH_TOKEN')
+GMAIL_SENDER = env('GMAIL_SENDER')  # la cuenta de Gmail que autorizó la clave; es el remitente de todos los correos
+if GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN:
+    EMAIL_BACKEND = 'pymes.gmail.GmailApiBackend'
 else:
-    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'Tótem Angostura <onboarding@resend.dev>')
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  # sin clave: los correos se imprimen en la consola
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL') or (
+    f'Tótem Angostura <{GMAIL_SENDER}>' if GMAIL_SENDER else 'Tótem Angostura <no-responder@localhost>'
+)
 REPLY_TO_EMAIL = env('REPLY_TO_EMAIL')
+# Dirección pública del formulario: los correos de observación enlazan a {FRONTEND_URL}/registro?token=…
+FRONTEND_URL = env('FRONTEND_URL', 'http://localhost:5173').rstrip('/')
+# Días que dura el enlace de corrección
+TOKEN_CORRECCION_DIAS = 14
 
 # --- Propias del proyecto ---
 DEMO_RESET_ENABLED = env_bool('DEMO_RESET_ENABLED', DEBUG)

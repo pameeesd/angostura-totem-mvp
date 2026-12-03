@@ -4,11 +4,19 @@ Viven aquí, y no en el frontend, para que ninguna llamada a la API pueda saltá
 Cada función recibe la ficha ya bloqueada (`select_for_update`) dentro de una transacción
 y deja una línea en la auditoría.
 """
+import hashlib
+import json
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser
+from django.core.serializers.json import DjangoJSONEncoder
+from django.utils import timezone
 
 from . import correos
 from .constantes import EN_REVISION, RUBRO_A_CATEGORIA, Estado
-from .models import Auditoria, Categoria, Pyme
+from .models import Auditoria, Categoria, Oferta, Pyme, TokenActualizacion
 
 
 class ReglaNegocio(Exception):
@@ -53,6 +61,7 @@ def aprobar(pyme: Pyme, user, categoria: str | None = None) -> Pyme:
         raise ReglaNegocio('No se puede publicar. Falta: ' + '; '.join(faltan) + '.')
     pyme.estado = Estado.PUBLICADA
     pyme.observacion = ''
+    pyme.corregida = False
     pyme.save()
     registrar(pyme, user, 'Aprobada y publicada', 'RUT revisado en el SII y ubicación validada.')
     correos.publicada(pyme)
@@ -68,9 +77,78 @@ def observar(pyme: Pyme, user, mensaje: str) -> Pyme:
         raise ReglaNegocio('Escribe qué debe corregir el solicitante (al menos 10 caracteres).')
     pyme.estado = Estado.OBSERVADA
     pyme.observacion = mensaje
+    pyme.corregida = False
     pyme.save()
     registrar(pyme, user, 'Observada', f'{mensaje} Correo enviado al solicitante.')
-    correos.observada(pyme)
+    correos.observada(pyme, emitir_token(pyme))
+    return pyme
+
+
+# --------------------------------------------------------------------------------------------
+# Enlace de corrección (docs/rectificacion-por-enlace.md)
+# --------------------------------------------------------------------------------------------
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def emitir_token(pyme: Pyme) -> str:
+    """Crea el enlace de un solo uso y anula los anteriores. Devuelve el token original (solo va en el correo)."""
+    ahora = timezone.now()
+    pyme.tokens.filter(usado__isnull=True, expira__gt=ahora).update(expira=ahora)
+    token = secrets.token_urlsafe(32)
+    TokenActualizacion.objects.create(
+        pyme=pyme, token_hash=_hash(token), creado=ahora,
+        expira=ahora + timedelta(days=settings.TOKEN_CORRECCION_DIAS),
+    )
+    return token
+
+
+def token_valido(token: str, bloquear: bool = False) -> TokenActualizacion | None:
+    """El token vale si existe, no se usó, no venció y su ficha sigue «Observada». Si no, None (siempre el mismo error)."""
+    if not token or not isinstance(token, str) or len(token) > 200:
+        return None
+    qs = TokenActualizacion.objects.select_related('pyme')
+    if bloquear:
+        qs = qs.select_for_update(of=('self',))
+    t = qs.filter(token_hash=_hash(token), usado__isnull=True, expira__gt=timezone.now()).first()
+    if t is None or t.pyme.estado != Estado.OBSERVADA:
+        return None
+    return t
+
+
+CAMPOS_CORREGIBLES = ('nombre', 'rubro', 'rut', 'telefono', 'whatsapp', 'dias', 'hora_desde', 'hora_hasta',
+                      'previa_reserva', 'direccion', 'comuna', 'lat', 'lng', 'descripcion_es', 'descripcion_desde_ia')
+
+
+def corregir(t: TokenActualizacion, campos: dict, ofertas: list[dict], idioma: str) -> Pyme:
+    """Aplica las correcciones del solicitante: deja la ficha «Pendiente» y registra los valores anteriores."""
+    pyme = t.pyme
+    anterior = {k: getattr(pyme, k) for k in CAMPOS_CORREGIBLES}
+    anterior['ofertas'] = [
+        {'tipo': o.tipo, 'nombre': o.nombre, 'precio_clp': o.precio_clp, 'duracion': o.duracion}
+        for o in pyme.ofertas.all()
+    ]
+    anterior['observacion'] = pyme.observacion
+    anterior = json.loads(json.dumps(anterior, cls=DjangoJSONEncoder))
+
+    for k, v in campos.items():
+        setattr(pyme, k, v)
+    pyme.estado = Estado.PENDIENTE
+    pyme.corregida = True
+    pyme.observacion = ''
+    pyme.rut_verificado = False        # el guía debe revisar de nuevo
+    pyme.ubicacion_verificada = False
+    pyme.idioma = idioma
+    pyme.save()
+    pyme.ofertas.all().delete()
+    Oferta.objects.bulk_create([Oferta(pyme=pyme, orden=i, **o) for i, o in enumerate(ofertas)])
+    t.usado = timezone.now()
+    t.save(update_fields=['usado'])
+    registrar(pyme, None, 'Corrección recibida del solicitante',
+              'El solicitante corrigió su solicitud desde el enlace del correo. Vuelve a estar pendiente de revisión; '
+              'RUT y ubicación deben verificarse otra vez.', anterior=anterior)
+    correos.correccion_recibida(pyme)
     return pyme
 
 
@@ -83,6 +161,7 @@ def rechazar(pyme: Pyme, user, motivo: str, definitivo: bool = False) -> Pyme:
     pyme.estado = Estado.RECHAZADA
     pyme.motivo_rechazo = motivo
     pyme.rechazo_definitivo = definitivo
+    pyme.corregida = False
     pyme.save()
     registrar(
         pyme, user,

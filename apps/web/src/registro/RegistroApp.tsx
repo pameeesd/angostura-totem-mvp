@@ -6,7 +6,8 @@ import Shell, { type StepNo } from './Shell'
 import { Alert, Button, StepHead, icons } from './ui'
 import { initialForm, type FormData } from './types'
 import { completeOffers, validateStep, type Errors } from './validate'
-import { submitRegistro } from './services'
+import { abrirCorreccion, enviarCorreccion, submitRegistro } from './services'
+import { ApiError } from '../lib/api'
 import { formatRut } from './validation'
 import StepBusiness from './steps/StepBusiness'
 import StepContact from './steps/StepContact'
@@ -39,9 +40,31 @@ function useAlert(step: number, errors: Errors, form: FormData) {
   return { title, text: step === 1 && errors.rut === 'errRutDv' ? `${t('errRutShort')} ${t('fieldsKeep')}` : t('fieldsKeep') }
 }
 
+const TOKEN_KEY = 'ang-token'
+
+/**
+ * Token del enlace del correo (?token=…). Se guarda en sessionStorage y se saca de la barra de direcciones
+ * para que no quede en el historial ni se filtre al copiar la URL.
+ */
+function leerToken(): string {
+  const url = new URL(location.href)
+  const delEnlace = url.searchParams.get('token')
+  if (delEnlace) {
+    sessionStorage.setItem(TOKEN_KEY, delEnlace)
+    url.searchParams.delete('token')
+    history.replaceState(null, '', url.pathname + url.search + url.hash)
+  }
+  return sessionStorage.getItem(TOKEN_KEY) ?? ''
+}
+
+type Fix = { state: 'loading' } | { state: 'bad' } | { state: 'ready'; code: string; observation: string }
+
 function Wizard() {
   const { t, lang } = useReg()
   const [form, setForm] = useState<FormData>(initialForm)
+  const [token] = useState(leerToken)
+  /** Modo corrección: la persona llegó desde el enlace del correo de observación */
+  const [fix, setFix] = useState<Fix | null>(token ? { state: 'loading' } : null)
   const [step, setStep] = useState<StepNo>(1)
   const [show, setShow] = useState(false)
   const [sending, setSending] = useState(false)
@@ -58,6 +81,23 @@ function Wizard() {
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
+
+  useEffect(() => {
+    if (!token) return
+    let vivo = true
+    abrirCorreccion(token)
+      .then((c) => {
+        if (!vivo) return
+        setForm(c.form)
+        setFix({ state: 'ready', code: c.code, observation: c.observation })
+      })
+      .catch((e) => {
+        if (!vivo) return
+        if (e instanceof ApiError && e.status === 404) sessionStorage.removeItem(TOKEN_KEY)
+        setFix({ state: 'bad' })
+      })
+    return () => { vivo = false }
+  }, [token])
 
   const go = (s: StepNo) => {
     setStep(s)
@@ -90,11 +130,15 @@ function Wizard() {
     setSending(true)
     setNetError(false)
     try {
-      const r = await submitRegistro(form)
+      const r = fix?.state === 'ready' ? await enviarCorreccion(token, form, lang) : await submitRegistro(form, lang)
+      if (fix) sessionStorage.removeItem(TOKEN_KEY)
       setRegId(r.id)
       go(8)
-    } catch {
-      setNetError(true)
+    } catch (e) {
+      if (fix && e instanceof ApiError && e.status === 404) { // el enlace se usó o venció mientras llenaba el formulario
+        sessionStorage.removeItem(TOKEN_KEY)
+        setFix({ state: 'bad' })
+      } else setNetError(true)
     } finally {
       setSending(false)
     }
@@ -110,9 +154,29 @@ function Wizard() {
 
   const props = { form, set, errors, show }
 
+  if (fix?.state === 'loading') {
+    return <Shell step={1}><Alert title={t('fxLoading')} /></Shell>
+  }
+  if (fix?.state === 'bad') {
+    return (
+      <Shell step={8}>
+        <StepHead eyebrow={t('reviewEyebrow')} title={t('fxBadTitle')} text={t('fxBadText')} />
+        <a className="link-btn" href="/">{t('dnBack')}</a>
+      </Shell>
+    )
+  }
+
+  const banner = fix?.state === 'ready' && step <= 7 && (
+    <Alert title={t('fxBannerTitle', { code: fix.code })}>
+      <span style={{ display: 'block', margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{fix.observation}</span>
+      <span style={{ display: 'block' }}>{t('fxPinNote')}</span>
+    </Alert>
+  )
+
   return (
     <Shell step={step}>
       <div ref={top} style={{ scrollMarginTop: 16 }} />
+      {banner}
       {step <= 6 && (
         <>
           <StepHead eyebrow={t('stepOf', { n: step })} title={t(HEAD[step][0])} text={t(HEAD[step][1])} />
@@ -143,14 +207,14 @@ function Wizard() {
           <div className="nav">
             <div className="nav-actions">
               <Button kind="secondary" icon={icons.arrowLeft} disabled={sending} onClick={() => go(6)}>{t('back')}</Button>
-              <Button disabled={sending} onClick={send}>{sending ? t('sendingBtn') : netError ? t('retrySendBtn') : t('sendBtn')}</Button>
+              <Button disabled={sending} onClick={send}>{sending ? t('sendingBtn') : netError ? t('retrySendBtn') : fix ? t('fxSendBtn') : t('sendBtn')}</Button>
             </div>
             <p className="small">{t('langKeeps')}</p>
           </div>
         </>
       )}
 
-      {step === 8 && <StepDone form={form} id={regId} />}
+      {step === 8 && <StepDone form={form} id={regId} fix={!!fix} />}
     </Shell>
   )
 }

@@ -5,7 +5,7 @@ import { useI18n } from '../i18n'
 import avatar from '../assets/assistant/kivar-avatar.webp'
 import './ChatBot.css'
 
-type Step = { t: 'hello' } | { t: 'cat'; cat: Exclude<CatId, 'all'> } | { t: 'place'; idx: number }
+type Step = { t: 'hello' } | { t: 'cat'; cat: Exclude<CatId, 'all'> } | { t: 'place'; name: string }
 
 interface Item {
   cat?: Category
@@ -118,7 +118,7 @@ export default function ChatBot({ session, fichaOpen, kbOpen, onPickCat, onShowP
                           cat: c,
                           label: o.p.name,
                           sub: o.p.desc[lang],
-                          go: () => { push({ t: 'place', idx: o.idx }); setOpen(false); onShowPlace(o.idx) },
+                          go: () => { push({ t: 'place', name: o.p.name }); setOpen(false); onShowPlace(o.idx) },
                         })),
                       { label: t('cbOther'), secondary: true, go: seeOther },
                     ]}
@@ -128,7 +128,7 @@ export default function ChatBot({ session, fichaOpen, kbOpen, onPickCat, onShowP
             }
             return (
               <div key={i} className="step">
-                <User text={PLACES[step.idx].name} />
+                <User text={step.name} />
                 <Bot text={t('cbShown')} />
                 <Options active={last} items={[{ label: t('cbOther'), secondary: true, go: seeOther }]} />
               </div>

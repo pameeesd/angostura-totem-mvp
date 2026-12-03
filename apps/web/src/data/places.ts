@@ -22,6 +22,12 @@ export interface Place {
 }
 
 /**
+ * Identidad estable de un lugar. El catálogo se refresca desde la API y las posiciones cambian, así que
+ * lo que deba recordarse entre refrescos (ficha abierta, conversación) guarda esta clave, nunca el índice.
+ */
+export const placeKey = (p: Place) => (p.id !== undefined ? `id:${p.id}` : `nombre:${p.name}`)
+
+/**
  * Datos ficticios de ejemplo (no son comercios verificados). Coordenadas verificadas dentro de cada comuna.
  * Solo se usan con VITE_MODO_DEMO=true; si no, el tótem lee la API (data/catalog.ts).
  */

@@ -15,7 +15,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('reposo')
   const [lang, setLang] = useState<Lang>('es')
   const [cat, setCat] = useState<CatId>('all')
-  const [selected, setSelected] = useState<number | null>(null)
+  const [selected, setSelected] = useState<string | null>(null) // clave del lugar con la ficha abierta (placeKey)
   const [query, setQuery] = useState('')
   const [session, setSession] = useState(0)
 
@@ -34,7 +34,7 @@ export default function App() {
   return (
     <I18nProvider lang={lang} setLang={setLang}>
       <Stage>
-        <Home activeCat={cat} onSetCat={setCat} selected={selected} onSelect={setSelected} query={query} onQuery={setQuery} session={session} />
+        <Home activeCat={cat} onSetCat={setCat} selectedKey={selected} onSelectKey={setSelected} query={query} onQuery={setQuery} session={session} />
         <IdleWarning show={idle.warning} left={idle.left} onContinue={idle.keepGoing} />
         {screen === 'reposo' && <Reposo onEnter={() => setScreen('home')} />}
       </Stage>
