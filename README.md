@@ -65,12 +65,26 @@ Se definen en `apps/web/.env.local` (plantilla: [`apps/web/.env.example`](apps/w
 En el tótem real, `VITE_REGISTRO_URL` debe ser una dirección accesible desde el teléfono de quien escanea
 (no `localhost`).
 
+## Probar desde un celular (misma red Wi-Fi)
+
+El QR del tótem no puede apuntar a `localhost`. Con el computador y el celular en la **misma red**:
+
+1. API (en `apps/api`): `python manage.py usar_red` (apunta los enlaces de los correos a la IP del equipo) y luego
+   `python manage.py runserver`.
+2. Front (en `apps/web`): `npm run dev:red`. El QR pasa a mostrar `http://<IP>:5173/registro`.
+3. Si Windows pregunta por Node.js en el firewall, permítelo para la red en uso.
+
+Cosas a saber: en este modo cualquiera en esa red puede abrir el tótem y la API de desarrollo (úsalo solo en redes de
+confianza); las redes de empresas o públicas suelen impedir que los equipos se vean entre sí (usa el punto de acceso
+de un celular); si cambias de red, repite los pasos. Para volver: `python manage.py usar_red --local` y `npm run dev`.
+Si la IP detectada no es la correcta, define `VITE_LAN_IP` en `apps/web/.env.local`.
+
 ## Qué está simulado todavía
 
 - **Ubicación del tótem**: provisional (`TOTEM` en `apps/web/src/data/places.ts`).
-- **Formulario de registro**: la sugerencia de IA es simulada y las fotos aún no se suben. Para probar el error de
+- **Formulario de registro**: la sugerencia de IA es simulada. Para probar el error de
   envío: `?envio=error`; el de la IA: `?ia=error`.
-- **Correos**: sin `RESEND_API_KEY` se imprimen en la consola de la API.
+- **Correos**: sin las claves de Gmail se imprimen en la consola de la API (ver `apps/api/README.md`).
 - **QR de las fichas** del tótem: ilustrativo (falta el enlace real de cada ficha).
 - Los datos de `python manage.py cargar_demo` son **ficticios**.
 

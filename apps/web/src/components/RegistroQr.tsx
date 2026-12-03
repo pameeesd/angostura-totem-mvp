@@ -3,9 +3,13 @@ import QRCode from 'qrcode'
 import { useI18n } from '../i18n'
 import './RegistroQr.css'
 
+// «localhost» no le sirve al celular que escanea: en `npm run dev:red` se usa la IP de este equipo en la red
+const esLocal = ['localhost', '127.0.0.1'].includes(location.hostname)
+const origen = (esLocal && (import.meta.env.VITE_LAN_ORIGIN as string | undefined)) || location.origin
+
 /** URL pública del formulario de registro (la que codifica el QR). */
 export const REGISTRO_URL =
-  (import.meta.env.VITE_REGISTRO_URL as string | undefined)?.trim() || `${location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/registro`
+  (import.meta.env.VITE_REGISTRO_URL as string | undefined)?.trim() || `${origen}${import.meta.env.BASE_URL.replace(/\/$/, '')}/registro`
 
 /** Código QR real (SVG) del formulario de registro. */
 export function useQrSvg(url: string) {
