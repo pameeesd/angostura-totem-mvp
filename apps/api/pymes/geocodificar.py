@@ -11,6 +11,7 @@ validarla antes de publicar.
 """
 import json
 import logging
+import re
 import time
 import unicodedata
 from dataclasses import dataclass
@@ -63,13 +64,42 @@ def _es_solo_la_comuna(nombre: str, comuna: str) -> bool:
     return bool(comuna) and n in (_norm(comuna), _norm(f'{comuna}, Chile'))
 
 
+# Palabras que no sirven para saber si el resultado corresponde a lo buscado (aparecen en casi todo)
+GENERICAS = {
+    'santa', 'barbara', 'quilaco', 'chile', 'biobio', 'sector', 'camino', 'ruta', 'calle', 'pasaje', 'avenida',
+    'parcela', 'lote', 'hijuela', 'fundo', 'villa', 'local', 'interior', 'region', 'provincia',
+}
+
+
+def _palabras(texto: str) -> set[str]:
+    return {w for w in re.findall(r'[a-z]+', _norm(texto)) if len(w) >= 4 and w not in GENERICAS}
+
+
+def _pertinente(encontrado: str, buscado: str) -> bool:
+    """El nombre encontrado comparte una palabra significativa con lo buscado: evita que «Manuel Rodríguez 335,
+    Santa Bárbara» termine en «Santa Luisa» o «km 20, camino a Santa Bárbara» en «Ruta Q-705»."""
+    return bool(_palabras(encontrado) & _palabras(buscado))
+
+
+def _en_el_territorio(nombre_completo: str, comuna: str = '') -> bool:
+    """Solo Santa Bárbara y Quilaco (RN-03): descarta Alto Biobío, Quilleco, Los Ángeles y lagunas sin comuna.
+    Si se conoce la comuna de la pyme, el resultado debe ser de esa misma comuna: ambas tienen calle Arturo Prat."""
+    n = _norm(nombre_completo)
+    if comuna:
+        return _norm(comuna) in n
+    return 'santa barbara' in n or 'quilaco' in n
+
+
 def maptiler(direccion: str, comuna: str) -> Resultado | None:
     key = getattr(settings, 'MAPTILER_KEY', '')
     if not key:
         return None
-    q = quote(f'{direccion}, {comuna}, Biobío, Chile', safe='')
+    # Sin la comuna en el texto ni coincidencia aproximada: con ellas, «Santa» bastaba para proponer «Santa Luisa».
+    # La comuna se exige después, en el nombre completo del resultado.
+    q = quote(direccion, safe='')
     params = urlencode({
         'key': key, 'country': 'cl', 'language': 'es', 'limit': 5, 'bbox': ','.join(str(x) for x in BBOX),
+        'fuzzyMatch': 'false', 'autocomplete': 'false',
     })
     data = _get_json(f'https://api.maptiler.com/geocoding/{q}.json?{params}')
     for f in data.get('features') or []:
@@ -78,6 +108,8 @@ def maptiler(direccion: str, comuna: str) -> Resultado | None:
         if lat is None or not dentro_del_bbox(lat, lng) or tipos & TIPOS_AMPLIOS:
             continue
         if _es_solo_la_comuna(f.get('text', ''), comuna):
+            continue
+        if not _en_el_territorio(f.get('place_name', ''), comuna) or not _pertinente(f.get('text', ''), direccion):
             continue
         tipo = next(iter(tipos), 'lugar')
         return Resultado(round(lat, 6), round(lng, 6), f.get('place_name') or f.get('text', ''), 'MapTiler', tipo)
@@ -106,6 +138,8 @@ def nominatim(direccion: str, comuna: str) -> Resultado | None:
         if not dentro_del_bbox(lat, lng) or tipo in TIPOS_AMPLIOS or f.get('category') == 'boundary':
             continue
         if _es_solo_la_comuna(f.get('name', ''), comuna):
+            continue
+        if not _en_el_territorio(f.get('display_name', ''), comuna) or not _pertinente(f.get('name', ''), direccion):
             continue
         return Resultado(round(lat, 6), round(lng, 6), f.get('display_name', ''), 'OpenStreetMap', tipo)
     return None

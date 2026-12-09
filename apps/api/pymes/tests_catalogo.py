@@ -90,6 +90,27 @@ class GeocodificarTests(TestCase):
         self.assertEqual((r.lat, r.lng, r.fuente), (-37.67, -72.0226, 'MapTiler'))
 
     @override_settings(MAPTILER_KEY='clave')
+    def test_descarta_coincidencias_sin_relacion_o_de_otra_comuna(self):
+        # Casos reales del ensayo sobre el catálogo (9-12-2026)
+        respuesta = {'features': [
+            {'place_type': ['place'], 'text': 'Santa Luisa', 'place_name': 'Santa Luisa, Santa Bárbara, Chile',
+             'center': [-71.705532, -37.749433]},
+            {'place_type': ['place'], 'text': 'Ralco', 'place_name': 'Ralco, Alto Biobío, Chile',
+             'center': [-71.637378, -37.882027]},
+        ]}
+        with mock.patch.object(geocodificar, '_get_json', return_value=respuesta):
+            self.assertIsNone(geocodificar.maptiler('Manuel Rodríguez 335, Santa Bárbara', 'Santa Bárbara'))
+            self.assertIsNone(geocodificar.maptiler('Km 67,7 camino a Ralco', 'Santa Bárbara'))
+
+    @override_settings(MAPTILER_KEY='clave')
+    def test_acepta_el_sector_buscado(self):
+        respuesta = {'features': [{'place_type': ['place'], 'text': 'Los Boldos',
+                                   'place_name': 'Los Boldos, Santa Bárbara, Chile', 'center': [-72.157093, -37.644691]}]}
+        with mock.patch.object(geocodificar, '_get_json', return_value=respuesta):
+            r = geocodificar.maptiler('Parcela 1, sector Los Boldos, Santa Bárbara', 'Santa Bárbara')
+        self.assertEqual(r.etiqueta, 'Los Boldos, Santa Bárbara, Chile')
+
+    @override_settings(MAPTILER_KEY='clave')
     def test_descarta_resultados_fuera_del_territorio(self):
         respuesta = {'features': [{'place_type': ['road'], 'text': 'Alameda', 'center': [-70.65, -33.44]}]}
         with mock.patch.object(geocodificar, '_get_json', return_value=respuesta):
