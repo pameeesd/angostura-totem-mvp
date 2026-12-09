@@ -13,7 +13,7 @@ interface Props {
   commune: string
   /** Punto desde el que se ordenan las coincidencias (centro de la comuna o pin actual) */
   near: { lat: number; lng: number }
-  /** false cuando no hay comuna válida: el campo funciona como texto normal */
+  /** false cuando no hay comuna válida: el campo queda bloqueado hasta elegirla (la búsqueda depende de ella) */
   enabled: boolean
   onChange: (text: string) => void
   onPick: (s: AddressSuggestion) => void
@@ -91,6 +91,7 @@ export default function AddressSearch({ id, value, placeholder, commune, near, e
         {...aria}
         value={value}
         placeholder={placeholder}
+        disabled={!enabled}
         autoComplete="off"
         role="combobox"
         aria-autocomplete="list"

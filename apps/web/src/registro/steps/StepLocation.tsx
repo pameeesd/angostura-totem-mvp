@@ -41,20 +41,6 @@ export default function StepLocation({ form, set, errors, show }: StepProps) {
   return (
     <>
       <div className="fields">
-        <Field label={`${t('fAddress')} *`} error={err('address')} hint={t('addressHint')}>
-          {(p) => (
-            <AddressSearch
-              {...p}
-              value={form.address}
-              placeholder={t('fAddressPh')}
-              commune={commune}
-              near={{ lat: form.lat, lng: form.lng }}
-              enabled={communeOk}
-              onChange={(address) => set({ address })}
-              onPick={pickAddress}
-            />
-          )}
-        </Field>
         <Field label={`${t('fComuna')} *`} error={form.comuna === 'other' ? null : err('comuna')}>
           {(p) => (
             <SelectInput {...p} value={form.comuna} onChange={(e) => pickComuna(e.target.value as ComunaId)}>
@@ -63,6 +49,20 @@ export default function StepLocation({ form, set, errors, show }: StepProps) {
               <option value="q">{t('comunaQ')}</option>
               <option value="other">{t('comunaOther')}</option>
             </SelectInput>
+          )}
+        </Field>
+        <Field label={`${t('fAddress')} *`} error={err('address')} hint={t('addressHint')}>
+          {(p) => (
+            <AddressSearch
+              {...p}
+              value={form.address}
+              placeholder={communeOk ? t('fAddressPh') : t('addrComunaFirst')}
+              commune={commune}
+              near={{ lat: form.lat, lng: form.lng }}
+              enabled={communeOk}
+              onChange={(address) => set({ address })}
+              onPick={pickAddress}
+            />
           )}
         </Field>
       </div>
