@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useReg } from '../ctx'
-import { geocodeAddress } from '../services'
 
 const KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined
 // Estilo con calles y lugares con nombre (para reconocer los alrededores); se puede cambiar con VITE_REGISTRO_MAP_STYLE
@@ -19,14 +18,14 @@ interface Props {
   lng: number
   /** Nombre de la comuna (para el pie del mapa) */
   commune: string
-  /** Dirección escrita en el formulario: se busca en el mapa y se acerca a ella */
-  address: string
+  /** Cambia cada vez que se elige una coincidencia de dirección: el mapa se acerca a nivel de calle */
+  focusKey?: number
   onMove: (lat: number, lng: number) => void
   invalid?: boolean
 }
 
 /** Selector cartográfico con pin arrastrable (RF-11): arrastra el pin o toca el mapa para ajustar. */
-export default function LocationPicker({ lat, lng, commune, address, onMove, invalid }: Props) {
+export default function LocationPicker({ lat, lng, commune, focusKey = 0, onMove, invalid }: Props) {
   const { t } = useReg()
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
@@ -36,10 +35,7 @@ export default function LocationPicker({ lat, lng, commune, address, onMove, inv
   const first = useRef({ lat, lng })
   const [state, setState] = useState<'loading' | 'ready' | 'error'>(KEY ? 'loading' : 'error')
   const [attempt, setAttempt] = useState(0)
-  const [search, setSearch] = useState<'idle' | 'busy' | 'found' | 'none'>('idle')
-  const lastQuery = useRef('')
-  const center = useRef({ lat, lng })
-  center.current = { lat, lng }
+  const lastFocus = useRef(focusKey)
 
   useEffect(() => {
     if (!KEY || !box.current) return
@@ -89,46 +85,21 @@ export default function LocationPicker({ lat, lng, commune, address, onMove, inv
     if (tag) tag.textContent = t('pinLabel')
   })
 
-  // Si el pin cambia desde fuera (al elegir comuna), se mueve y se centra
+  // Si el pin cambia desde fuera se mueve y se centra: al elegir una dirección, a nivel de calle;
+  // al cambiar de comuna, a nivel de sector
   useEffect(() => {
     const m = markerRef.current
     const map = mapRef.current
     if (!m || !map) return
+    const picked = focusKey !== lastFocus.current
+    lastFocus.current = focusKey
     const cur = m.getLngLat()
-    if (fix6(cur.lat) !== lat || fix6(cur.lng) !== lng) {
+    if (fix6(cur.lat) !== lat || fix6(cur.lng) !== lng || picked) {
       m.setLngLat([lng, lat])
-      map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), ZOOM_AREA), duration: 700 })
+      if (picked) map.flyTo({ center: [lng, lat], zoom: ZOOM_STREET, duration: 900 })
+      else map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), ZOOM_AREA), duration: 700 })
     }
-  }, [lat, lng])
-
-  // Al escribir la dirección (o cambiar de comuna) se busca en el mapa y se acerca a nivel de calle
-  useEffect(() => {
-    const q = address.trim()
-    if (state !== 'ready' || q.length < 5) { setSearch('idle'); return }
-    const key = `${q}|${commune}`
-    if (key === lastQuery.current) return
-    const ctl = new AbortController()
-    const timer = window.setTimeout(async () => {
-      lastQuery.current = key
-      setSearch('busy')
-      try {
-        const hit = await geocodeAddress(q, commune, center.current, ctl.signal)
-        const map = mapRef.current
-        if (!map) return
-        if (hit) {
-          markerRef.current?.setLngLat([hit.lng, hit.lat])
-          moveRef.current(fix6(hit.lat), fix6(hit.lng))
-          map.flyTo({ center: [hit.lng, hit.lat], zoom: ZOOM_STREET, duration: 900 })
-          setSearch('found')
-        } else {
-          setSearch('none')
-        }
-      } catch (e) {
-        if ((e as Error).name !== 'AbortError') setSearch('none')
-      }
-    }, 900)
-    return () => { window.clearTimeout(timer); ctl.abort() }
-  }, [address, commune, state])
+  }, [lat, lng, focusKey])
 
   return (
     <div className={`map-box${invalid ? ' err' : ''}`}>
@@ -159,9 +130,6 @@ export default function LocationPicker({ lat, lng, commune, address, onMove, inv
         <strong>{t('mapDrag')}</strong>
         <span>{t('mapRef', { c: commune })}</span>
         <span>{lat.toFixed(6)}, {lng.toFixed(6)}</span>
-        {search === 'busy' && <span className="map-status" role="status"><span className="spin" />{t('mapLocating')}</span>}
-        {search === 'found' && <span className="map-status ok" role="status">{t('mapFound')}</span>}
-        {search === 'none' && <span className="map-status" role="status">{t('mapNotFound')}</span>}
       </div>
     </div>
   )

@@ -61,8 +61,15 @@ export interface Request {
   hours: { days: string; from: string; to: string; byReservation: boolean } | null
   address: string
   comuna: string
-  lat: number
-  lng: number
+  /** null: ficha del catálogo oficial que aún no se logra ubicar (no se puede publicar) */
+  lat: number | null
+  lng: number | null
+  /** De dónde salió el punto: formulario, catalogo, geocodificada, guia o sin_ubicar */
+  locationSource?: string
+  locationSourceLabel?: string
+  locationDetail?: string
+  /** ID en el catálogo oficial (P001…); vacío si llegó por el formulario */
+  catalogRef?: string
   description: string
   /** Descripción en inglés para el tótem; la revisa el guía (DEC-29) */
   descriptionEn: string
