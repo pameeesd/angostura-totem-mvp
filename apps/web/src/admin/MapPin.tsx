@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
-const KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined
+const KEY = (import.meta.env.VITE_MAPTILER_KEY as string | undefined)?.trim() // trim: un salto de línea pegado en Render invalida la clave
 const styleUrl = (id: string) => `https://api.maptiler.com/maps/${id}/style.json?key=${encodeURIComponent(KEY ?? '')}`
 
 /** Punto propuesto por la pyme, sobre mapa vectorial o satelital (RF-09). Solo lectura: el guía no mueve el pin. */

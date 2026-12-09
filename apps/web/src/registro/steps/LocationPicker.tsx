@@ -3,7 +3,7 @@ import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useReg } from '../ctx'
 
-const KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined
+const KEY = (import.meta.env.VITE_MAPTILER_KEY as string | undefined)?.trim() // trim: un salto de línea pegado en Render invalida la clave
 // Estilo con calles y lugares con nombre (para reconocer los alrededores); se puede cambiar con VITE_REGISTRO_MAP_STYLE
 const STYLE = (import.meta.env.VITE_REGISTRO_MAP_STYLE as string | undefined) || 'streets-v2'
 /** Zoom a nivel de calle al ubicar una dirección (ver cuadras y comercios) y zoom de respaldo por comuna. */

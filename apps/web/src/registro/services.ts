@@ -150,7 +150,7 @@ export async function suggestAddresses(
   near: { lat: number; lng: number },
   signal?: AbortSignal,
 ): Promise<AddressSuggestion[]> {
-  const key = import.meta.env.VITE_MAPTILER_KEY as string | undefined
+  const key = (import.meta.env.VITE_MAPTILER_KEY as string | undefined)?.trim()
   if (!key) return []
   // Sin agregar la comuna al texto: el autocompletado se engancharía con «Santa» y propondría «Agua Santa»,
   // «Santa Luisa»… La comuna elegida se prioriza con `proximity` y al ordenar.
