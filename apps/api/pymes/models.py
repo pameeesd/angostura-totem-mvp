@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from .constantes import COMUNAS_VALIDAS, Dias, Estado, Rubro
+from .constantes import COMUNAS_VALIDAS, Dias, Estado, OrigenUbicacion, Rubro
 
 
 class Categoria(models.Model):
@@ -66,11 +66,22 @@ class Pyme(models.Model):
     hora_hasta = models.TimeField(null=True, blank=True)
     previa_reserva = models.BooleanField(default=False)
 
-    # Ubicación (RF-11, RF-12, RNF-07): WGS 84 con 6 decimales
+    # Ubicación (RF-11, RF-12, RNF-07): WGS 84 con 6 decimales.
+    # Puede faltar solo en fichas cargadas del catálogo oficial que no se lograron ubicar: no se publican
+    # hasta que el guía fije el punto (RF-13). El formulario siempre exige coordenadas.
     direccion = models.CharField('dirección o referencia', max_length=300)
     comuna = models.CharField(max_length=60)
-    lat = models.DecimalField(max_digits=9, decimal_places=6)
-    lng = models.DecimalField(max_digits=9, decimal_places=6)
+    lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    ubicacion_origen = models.CharField(
+        'origen de la ubicación', max_length=13, choices=OrigenUbicacion.choices, default=OrigenUbicacion.FORMULARIO,
+    )
+    ubicacion_detalle = models.CharField(
+        'detalle del origen', max_length=200, blank=True,
+        help_text='Ej.: «MapTiler: Los Boldos, Santa Bárbara» o el origen anotado en el catálogo.',
+    )
+    # ID del registro en el catálogo oficial (P001…). Permite volver a cargarlo sin duplicar.
+    ref_catalogo = models.CharField('ID en el catálogo', max_length=10, blank=True, db_index=True)
 
     # Descripción (DEC-29: el inglés lo revisa el guía)
     descripcion_es = models.TextField('descripción (español)', blank=True)

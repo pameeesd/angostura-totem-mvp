@@ -24,6 +24,9 @@ def _idioma(p: Pyme) -> str:
 
 
 def _enviar(pyme: Pyme, asunto: str, cuerpo: str) -> None:
+    if not pyme.email:  # fichas del catálogo oficial: no tienen correo registrado
+        log.info('Correo «%s» omitido: la ficha %s no tiene correo.', asunto, pyme.codigo)
+        return
     msg = EmailMessage(
         subject=f'{asunto} · {pyme.codigo}',
         body=cuerpo + PIE[_idioma(pyme)],
