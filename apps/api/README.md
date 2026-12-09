@@ -119,6 +119,33 @@ queda en el historial con los valores anteriores. Diseño y reglas: `docs/rectif
 - Esta función agregó la migración `0002_rectificacion_por_enlace` (aditiva: tabla de tokens y dos columnas con
   valor por defecto). Hay que aplicarla en cada base: `python manage.py migrate`.
 
+## Carga del catálogo oficial de pymes
+
+`cargar_catalogo` lee el Excel del catálogo (hoja «Catálogo», SCRUM-23) y crea una ficha por fila. **Por defecto
+es un ensayo**: muestra qué haría sin guardar nada. Con `--aplicar` guarda. Se puede repetir: las pymes que ya están
+(por su ID P001…) se omiten.
+
+```bash
+python manage.py migrate                                         # migración 0004_ubicacion_catalogo
+python manage.py cargar_catalogo "C:\ruta\Catálogo pymes.xlsx"            # ensayo
+python manage.py cargar_catalogo "C:\ruta\Catálogo pymes.xlsx" --aplicar  # guarda
+```
+
+- **Publicadas:** «Coordenada candidata» sin advertencias en Observaciones. El resto queda **Pendiente** en el panel,
+  con la observación del catálogo en el historial.
+- **Sin coordenada:** se busca por la dirección (y la referencia rural) en MapTiler (`MAPTILER_KEY`, clave de
+  *servidor* sin «Allowed HTTP origins») y, si no, en OpenStreetMap. Lo encontrado queda Pendiente como *ubicación
+  aproximada*; lo no encontrado, *sin ubicar* (no se puede publicar hasta tener coordenadas). Se descartan los
+  resultados que solo marcan el centro de la comuna.
+- El catálogo no trae RUT, correo, horario ni precios: el RUT se da por revisado (fuente oficial), la ficha no
+  recibe correos (no se puede «observar»), el tótem muestra «Atención previa reserva» y «Consultar precios».
+- «Viajes y tours» se publica como **Turismo aventura** (el tótem no tiene esa categoría).
+- `--borrar-no-catalogo` borra antes las pymes que no vienen del catálogo (datos de demostración **y solicitudes del
+  formulario**). Úsalo solo si sabes que no hay solicitudes reales.
+
+> Con datos reales, deja `DEMO_RESET_ENABLED=false`: el botón «Restablecer demo» del panel borra **todas** las pymes,
+> también las del catálogo.
+
 ## Fotos de las ofertas (Supabase Storage)
 
 El formulario sube cada foto al elegirla (la reduce a 1600 px en el navegador, lo que además descarta la ubicación

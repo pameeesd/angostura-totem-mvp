@@ -126,6 +126,11 @@ SUPABASE_URL = env('SUPABASE_URL').rstrip('/')
 SUPABASE_SERVICE_KEY = env('SUPABASE_SERVICE_KEY')  # secreta: solo en el servidor
 SUPABASE_BUCKET = env('SUPABASE_BUCKET', 'ofertas') or 'ofertas'
 FOTOS_LOCALES = DEBUG  # sin Supabase, en desarrollo se guardan en media/
+# --- Geocodificación del catálogo (pymes/geocodificar.py) ---
+# Clave de MapTiler de SERVIDOR (sin «Allowed HTTP origins»); distinta de VITE_MAPTILER_KEY del frontend.
+# Sin ella, la carga del catálogo usa solo OpenStreetMap (Nominatim).
+MAPTILER_KEY = env('MAPTILER_KEY')
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 STATIC_ROOT = BASE_DIR / 'staticfiles'

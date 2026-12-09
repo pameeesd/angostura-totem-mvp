@@ -83,6 +83,8 @@ class CatalogoSerializer(serializers.ModelSerializer):
     def get_precio(self, p: Pyme):
         """Precio mínimo de la oferta, siempre en CLP (DEC-32)."""
         precios = [o.precio_clp for o in p.ofertas.all()]
+        if not precios and p.ref_catalogo:  # el catálogo oficial no trae precios: no son gratuitas
+            return {'es': 'Consultar precios', 'en': 'Contact for prices'}
         if not precios:
             return {'es': 'Gratuito', 'en': 'Free'}
         m = min(precios)
@@ -269,7 +271,8 @@ def formulario_de(p: Pyme) -> dict:
         # Una ficha sin horario (solo «previa reserva», cargada por el guía) no calza con el formulario, que exige uno
         'days': p.dias or Dias.MAR_DOM.value, 'from': _hhmm(p.hora_desde) or '10:00', 'to': _hhmm(p.hora_hasta) or '18:00',
         'byReservation': p.previa_reserva,
-        'address': p.direccion, 'comuna': comuna, 'lat': float(p.lat), 'lng': float(p.lng),
+        'address': p.direccion, 'comuna': comuna,
+        'lat': float(p.lat) if p.lat is not None else None, 'lng': float(p.lng) if p.lng is not None else None,
         'pinConfirmed': False,
         'description': p.descripcion_es, 'descFromAi': p.descripcion_desde_ia,
     }
@@ -295,8 +298,12 @@ class SolicitudAdminSerializer(serializers.ModelSerializer):
     offers = serializers.SerializerMethodField()
     hours = serializers.SerializerMethodField()
     address = serializers.CharField(source='direccion')
-    lat = serializers.FloatField()
-    lng = serializers.FloatField()
+    lat = serializers.FloatField(allow_null=True)  # null: ficha del catálogo que aún no se ubica
+    lng = serializers.FloatField(allow_null=True)
+    locationSource = serializers.CharField(source='ubicacion_origen')
+    locationSourceLabel = serializers.CharField(source='get_ubicacion_origen_display')
+    locationDetail = serializers.CharField(source='ubicacion_detalle')
+    catalogRef = serializers.CharField(source='ref_catalogo')
     description = serializers.CharField(source='descripcion_es')
     descriptionEn = serializers.CharField(source='descripcion_en')
     descFromAi = serializers.BooleanField(source='descripcion_desde_ia')
@@ -311,7 +318,7 @@ class SolicitudAdminSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'code', 'status', 'createdAt', 'name', 'rubro', 'rubroId', 'categoria', 'categoriaSugerida',
             'rut', 'email', 'phone', 'whatsapp', 'offers', 'hours', 'address', 'comuna', 'lat', 'lng',
-            'description', 'descriptionEn', 'descFromAi', 'checks', 'observation', 'rejection', 'audit',
+            'locationSource', 'locationSourceLabel', 'locationDetail', 'catalogRef', 'description', 'descriptionEn', 'descFromAi', 'checks', 'observation', 'rejection', 'audit',
             'corregida',
         ]
 

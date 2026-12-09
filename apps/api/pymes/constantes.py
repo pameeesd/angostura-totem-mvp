@@ -21,6 +21,16 @@ class Estado(models.TextChoices):
 EN_REVISION = (Estado.PENDIENTE, Estado.OBSERVADA)
 
 
+class OrigenUbicacion(models.TextChoices):
+    """De dónde salió el punto del mapa. Solo «formulario» lo confirmó la propia pyme (RF-11)."""
+
+    FORMULARIO = 'formulario', 'Confirmada por quien registra'
+    CATALOGO = 'catalogo', 'Tomada del catálogo oficial'
+    GEOCODIFICADA = 'geocodificada', 'Buscada por la dirección (aproximada)'
+    GUIA = 'guia', 'Fijada por el guía'
+    SIN_UBICAR = 'sin_ubicar', 'Sin ubicar'
+
+
 class Rubro(models.TextChoices):
     """Rubros del formulario de registro (`RubroId` en el frontend)."""
 

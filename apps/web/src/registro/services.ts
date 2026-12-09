@@ -108,29 +108,77 @@ export async function suggestDescription(data: FormData, lang: Lang, variant: nu
 /** Límites de Santa Bárbara y Quilaco (con margen): lng mín, lat mín, lng máx, lat máx. */
 const BBOX = [-72.3, -38.2, -71.4, -37.4] as const
 
+/** Una coincidencia del buscador de direcciones. */
+export interface AddressSuggestion {
+  id: string
+  /** Texto corto para mostrar y para dejar en el campo («Arturo Prat, El Bajo, Santa Bárbara») */
+  label: string
+  /** Texto completo del geocodificador (para lectores de pantalla) */
+  full: string
+  lat: number
+  lng: number
+  /** Comuna del territorio donde cae la coincidencia */
+  comuna: 'sb' | 'q'
+}
+
 /**
- * Busca la dirección escrita con el geocodificador de MapTiler (misma clave del mapa), restringida a Chile
- * y a las dos comunas. Devuelve null si no hay resultado dentro de la zona; las direcciones rurales
- * («km 3, sector rural») suelen no resolverse y la persona ubica el pin a mano.
+ * Tipos demasiado amplios: dejarían el pin en el centro de la comuna o la región (el error que el
+ * catálogo oficial marcó como «Sin coordenada válida»). Para eso ya está el centro de la comuna.
  */
-export async function geocodeAddress(
-  address: string,
+const BROAD = new Set(['country', 'region', 'subregion', 'county', 'municipality', 'joint_municipality', 'joint_submunicipality', 'municipal_district', 'postal_code'])
+
+const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+
+/** Comunas del territorio (RN-03): las coincidencias de comunas vecinas (Quilleco, Los Ángeles…) se descartan. */
+const TERRITORY = { 'santa barbara': 'sb', quilaco: 'q' } as const
+
+/** «Arturo Prat, 451-0000 Santa Bárbara, Provincia de Bío-Bío, Biobío, Chile» → «Arturo Prat, Santa Bárbara» */
+function shortLabel(full: string): string {
+  const parts = full.split(',').map((p) => p.replace(/\b\d{3}-?\d{4}\b/g, '').trim()).filter(Boolean)
+  const stop = parts.findIndex((p) => /^(provincia|regi[oó]n|biob[ií]o|chile)/i.test(p))
+  return (stop > 0 ? parts.slice(0, stop) : parts.slice(0, 3)).join(', ')
+}
+
+/**
+ * Coincidencias para lo que la persona escribe (autocompletado de MapTiler, misma clave del mapa), limitadas a
+ * Chile y a las dos comunas, ordenadas por cercanía a la comuna elegida. La persona elige una y el pin va ahí;
+ * las direcciones rurales («km 3, sector rural») suelen no aparecer y se ubican arrastrando el pin.
+ */
+export async function suggestAddresses(
+  query: string,
   communeName: string,
   near: { lat: number; lng: number },
   signal?: AbortSignal,
-): Promise<{ lat: number; lng: number } | null> {
+): Promise<AddressSuggestion[]> {
   const key = import.meta.env.VITE_MAPTILER_KEY as string | undefined
-  if (!key) return null
-  const q = encodeURIComponent(`${address}, ${communeName}, Biobío, Chile`)
+  if (!key) return []
+  // Sin agregar la comuna al texto: el autocompletado se engancharía con «Santa» y propondría «Agua Santa»,
+  // «Santa Luisa»… La comuna elegida se prioriza con `proximity` y al ordenar.
+  const q = encodeURIComponent(query)
   const url =
     `https://api.maptiler.com/geocoding/${q}.json?key=${encodeURIComponent(key)}` +
-    `&country=cl&limit=1&language=es&proximity=${near.lng},${near.lat}&bbox=${BBOX.join(',')}`
+    `&country=cl&limit=8&language=es&autocomplete=true&fuzzyMatch=true` +
+    `&proximity=${near.lng},${near.lat}&bbox=${BBOX.join(',')}`
   const r = await fetch(url, { signal })
   if (!r.ok) throw new Error('geocode ' + r.status)
   const data = await r.json()
-  const c = data?.features?.[0]?.center as [number, number] | undefined
-  if (!c) return null
-  const [lng, lat] = c
-  if (lng < BBOX[0] || lng > BBOX[2] || lat < BBOX[1] || lat > BBOX[3]) return null
-  return { lat, lng }
+  const own: AddressSuggestion[] = [] // de la comuna elegida: van primero
+  const other: AddressSuggestion[] = [] // de la otra comuna del territorio
+  for (const f of (data?.features ?? []) as { id?: string; text?: string; place_name?: string; place_type?: string[]; center?: [number, number] }[]) {
+    const c = f.center
+    if (!c) continue
+    const [lng, lat] = c
+    if (lng < BBOX[0] || lng > BBOX[2] || lat < BBOX[1] || lat > BBOX[3]) continue
+    if ((f.place_type ?? []).some((t) => BROAD.has(t))) continue
+    if (norm(f.text ?? '') === norm(communeName)) continue // solo el pueblo: el pin ya parte en su centro
+    const full = f.place_name ?? f.text ?? ''
+    const where = norm(full)
+    const hit = (Object.keys(TERRITORY) as (keyof typeof TERRITORY)[]).find((c) => where.includes(c))
+    if (!hit) continue
+    const label = shortLabel(full)
+    if (!label || [...own, ...other].some((o) => o.label === label)) continue
+    const s = { id: f.id ?? `${lat},${lng}`, label, full, lat, lng, comuna: TERRITORY[hit] }
+    ;(hit === norm(communeName) ? own : other).push(s)
+  }
+  return [...own, ...other].slice(0, 5)
 }

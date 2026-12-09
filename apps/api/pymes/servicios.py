@@ -80,6 +80,9 @@ def observar(pyme: Pyme, user, mensaje: str) -> Pyme:
     _exigir_estado(pyme, EN_REVISION, 'observar')
     if not pyme.territorio_ok:
         raise ReglaNegocio('Una solicitud fuera del territorio no se observa: se rechaza (DEC-24).')
+    if not pyme.email:
+        raise ReglaNegocio('La ficha no tiene correo (viene del catálogo oficial): no se le puede enviar el enlace de '
+                           'corrección. Corrige los datos con «Editar datos» o recházala.')
     mensaje = (mensaje or '').strip()
     if len(mensaje) < 10:
         raise ReglaNegocio('Escribe qué debe corregir el solicitante (al menos 10 caracteres).')

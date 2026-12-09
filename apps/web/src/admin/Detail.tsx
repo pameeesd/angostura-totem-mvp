@@ -222,9 +222,16 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
         <dl>
           <Row k="Referencia escrita">{r.address}</Row>
           <Row k="Comuna">{r.comuna}</Row>
-          <Row k="Coordenadas">{r.lat.toFixed(6)}, {r.lng.toFixed(6)} <span className="adm-muted">(confirmadas por quien registra)</span></Row>
+          <Row k="Coordenadas">
+            {r.lat !== null && r.lng !== null
+              ? <>{r.lat.toFixed(6)}, {r.lng.toFixed(6)} <span className="adm-muted">({(r.locationSourceLabel ?? 'Confirmada por quien registra').toLowerCase()})</span></>
+              : <span className="adm-muted">Sin ubicar: no se encontró la dirección. No se puede publicar sin coordenadas.</span>}
+          </Row>
+          {r.locationDetail && <Row k="Origen del punto">{r.locationDetail}</Row>}
+          {r.catalogRef && <Row k="Catálogo oficial">{r.catalogRef}</Row>}
         </dl>
-        <MapPin key={r.id} lat={r.lat} lng={r.lng} label={r.name} />
+        {r.lat !== null && r.lng !== null && <MapPin key={r.id} lat={r.lat} lng={r.lng} label={r.name} />}
+        {r.locationSource === 'geocodificada' && <p className="adm-alert warn"><b>Ubicación aproximada:</b> el punto se buscó a partir de la dirección escrita. Compáralo con la referencia antes de validar la ubicación.</p>}
         <p className="adm-note">Compara el pin con la referencia escrita y con las calles y lugares cercanos.</p>
       </Card>
 
