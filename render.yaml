@@ -1,0 +1,105 @@
+# Blueprint de Render: crea la API (Django) y la web del tótem (React estático) desde este repositorio.
+# Uso: Render → New → Blueprint → elegir este repo. Los valores con `sync: false` se piden en ese momento
+# (son secretos o dependen de tus cuentas): nunca se escriben aquí. Guía completa: docs/despliegue-render.md
+#
+# Arquitectura (README de apps/api, «Despliegue en Render + Supabase», opción recomendada):
+#   navegador → angostura-totem.onrender.com  (sitio estático)
+#                 └─ /api/*  ──reescritura──▶ angostura-api.onrender.com/api/*  (Django + Supabase)
+# El navegador ve un solo dominio: la sesión del guía funciona sin CORS ni cookies de terceros.
+#
+# Si Render no puede usar estos nombres (ya existen en otra cuenta), te asigna una dirección con un sufijo.
+# En ese caso corrige la URL de la reescritura de abajo y las variables CSRF_TRUSTED_ORIGINS y FRONTEND_URL.
+
+services:
+  # ---------------------------------------------------------------------------------------------
+  # API: Django 5 + DRF, base PostgreSQL de Supabase, fotos en Supabase Storage, correo por Gmail
+  # ---------------------------------------------------------------------------------------------
+  - type: web
+    name: angostura-api
+    runtime: python
+    plan: free
+    region: virginia
+    rootDir: apps/api
+    buildCommand: bash build.sh # instala dependencias, collectstatic y migrate
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /api/v1/salud/
+    autoDeploy: true # cada push a main se despliega solo
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true # Render crea una clave aleatoria
+      - key: DEMO_RESET_ENABLED
+        value: "false" # con datos reales: el botón «Restablecer demo» borraría el catálogo
+      - key: DB_CONN_MAX_AGE
+        value: "60"
+      - key: SUPABASE_BUCKET
+        value: ofertas
+      # --- Se piden al crear el Blueprint (ver docs/despliegue-render.md) ---
+      - key: DATABASE_URL # Supabase → Connect → Session pooler (puerto 5432)
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS # https://angostura-totem.onrender.com
+        sync: false
+      - key: FRONTEND_URL # https://angostura-totem.onrender.com (enlaces de los correos)
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: GMAIL_SENDER
+        sync: false
+      - key: REPLY_TO_EMAIL # opcional: correo del Centro de Visitantes para respuestas
+        sync: false
+
+  # ---------------------------------------------------------------------------------------------
+  # Web del tótem, formulario de registro (/registro) y panel del guía (/admin): React + Vite
+  # Las variables VITE_* se incrustan al construir: si cambias una, hay que volver a desplegar.
+  # ---------------------------------------------------------------------------------------------
+  - type: web
+    name: angostura-totem
+    runtime: static
+    rootDir: apps/web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable # archivos con hash en el nombre
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+    routes:
+      # 1) La API se sirve desde el mismo dominio (sin CORS). El orden importa: va antes que la regla 2.
+      - type: rewrite
+        source: /api/*
+        destination: https://angostura-api.onrender.com/api/*
+      # 2) Aplicación de una sola página: /registro y /admin los resuelve React (src/main.tsx)
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_URL
+        value: "" # vacía: el navegador llama a /api del mismo dominio (regla 1)
+      - key: VITE_MODO_DEMO
+        value: "false"
+      - key: VITE_MAPTILER_STYLE
+        value: outdoor-v2
+      - key: VITE_REGISTRO_MAP_STYLE
+        value: streets-v2
+      - key: VITE_IDLE_MS
+        value: "120000"
+      - key: VITE_REGISTRO_URL
+        value: "" # vacía: el QR apunta a <dominio del tótem>/registro
+      - key: VITE_MAPTILER_KEY # la misma de apps/web/.env.local; agrega este dominio a sus «Allowed HTTP origins»
+        sync: false
