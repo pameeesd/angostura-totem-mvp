@@ -9,7 +9,7 @@ import { loadContorno, updateClip, type Contorno } from '../lib/mapClip'
 import avatar from '../assets/assistant/kivar-avatar.webp'
 import './MapView.css'
 
-const KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined
+const KEY = (import.meta.env.VITE_MAPTILER_KEY as string | undefined)?.trim() // trim: un salto de línea pegado en Render invalida la clave
 const STYLE = (import.meta.env.VITE_MAPTILER_STYLE as string | undefined) || 'outdoor-v2'
 const FIT = { padding: { top: 60, left: 40, right: 130, bottom: 40 } }
 
