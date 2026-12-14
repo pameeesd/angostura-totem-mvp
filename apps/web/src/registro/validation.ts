@@ -49,3 +49,27 @@ export function parsePrice(v: string): number | null {
 }
 
 export const formatPrice = (n: number) => '$ ' + n.toLocaleString('es-CL')
+
+export type RedId = 'instagram' | 'facebook' | 'website'
+
+/**
+ * Red social o sitio web (opcional). Acepta «@usuario», «instagram.com/usuario» o un enlace completo; el servidor
+ * lo vuelve a validar y lo guarda como enlace https. Vacío es válido.
+ */
+export function isRed(red: RedId, v: string) {
+  const t = v.trim()
+  if (!t) return true
+  if (red === 'instagram' && /^@?[A-Za-z0-9._]{1,30}$/.test(t)) return true
+  if (red === 'facebook' && /^@?[A-Za-z0-9.-]{2,60}$/.test(t) && !t.includes('.')) return true
+  let u: URL
+  try {
+    u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : 'https://' + t)
+  } catch {
+    return false
+  }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '')
+  if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(host)) return false
+  if (red === 'instagram') return host === 'instagram.com' || host.endsWith('.instagram.com')
+  if (red === 'facebook') return ['facebook.com', 'fb.com', 'fb.me'].some((h) => host === h || host.endsWith('.' + h))
+  return true
+}

@@ -1,6 +1,6 @@
 import type { TextKey } from './texts'
 import type { FormData, Offer } from './types'
-import { checkRut, isEmail, isPhone, parsePrice } from './validation'
+import { checkRut, isEmail, isPhone, isRed, parsePrice } from './validation'
 
 /** Errores por campo: clave → texto a mostrar. Las ofertas usan `offer:<id>:<campo>`. */
 export type Errors = Record<string, TextKey>
@@ -26,6 +26,9 @@ export function validateStep(step: number, f: FormData): Errors {
     const hasWsp = f.whatsapp.trim() !== ''
     if (hasPhone && !isPhone(f.phone)) e.phone = 'errPhone'
     if (hasWsp && !isPhone(f.whatsapp)) e.whatsapp = 'errPhone'
+    if (!isRed('instagram', f.instagram)) e.instagram = 'errRed'
+    if (!isRed('facebook', f.facebook)) e.facebook = 'errRed'
+    if (!isRed('website', f.website)) e.website = 'errRed'
     if (!hasPhone && !hasWsp) {
       e.phone = 'errNeedOne'
       e.whatsapp = 'errNeedOne2'

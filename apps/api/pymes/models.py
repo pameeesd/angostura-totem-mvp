@@ -59,6 +59,10 @@ class Pyme(models.Model):
         default=list, blank=True,
         help_text='Otros canales públicos a mostrar como ícono: "email", "ig", "fb", "web".',
     )
+    enlaces = models.JSONField(
+        default=dict, blank=True,
+        help_text='Direcciones públicas de sus redes y sitio web: {"ig": "https://…", "fb": "https://…", "web": "https://…"}.',
+    )
 
     # Horario (DEC-30): sin días = «Atención previa reserva»
     dias = models.CharField(max_length=10, choices=Dias.choices, blank=True)

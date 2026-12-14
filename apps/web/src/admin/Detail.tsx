@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { etiquetaRed } from '../lib/redes'
 import { CATEGORIAS, categoriaLabel, territorialOk, type Request } from './data'
 import {
   approve as apiApprove, edit as apiEdit, inactivate as apiInactivate, observe as apiObserve,
@@ -180,6 +181,11 @@ export default function Detail({ r, onBack }: { r: Request; onBack: () => void }
             <Row k="Correo (privado)">{r.email}</Row>
             <Row k="Teléfono">{r.phone || '—'}</Row>
             <Row k="WhatsApp">{r.whatsapp || '—'}</Row>
+            {([['ig', 'Instagram'], ['fb', 'Facebook'], ['web', 'Sitio web']] as const).map(([k, nombre]) => (
+              <Row key={k} k={nombre}>
+                {r.links?.[k] ? <a href={r.links[k]} target="_blank" rel="noopener noreferrer">{etiquetaRed(k, r.links[k]!)}</a> : '—'}
+              </Row>
+            ))}
           </dl>
         </Card>
       </div>

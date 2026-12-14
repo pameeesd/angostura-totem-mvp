@@ -14,11 +14,15 @@ export interface Place {
   /** null = no informado → «Atención previa reserva» (DEC-30) */
   horario: Bi | null
   tel: string | null
+  /** WhatsApp, si lo informó el negocio */
+  wsp?: string | null
   /** Precios siempre en CLP (DEC-32) */
   precio: Bi
   desc: Bi
   dir: string
   redes: Channel[]
+  /** Direcciones de sus redes y sitio web (las que informó el negocio) */
+  links?: Partial<Record<'ig' | 'fb' | 'web', string>>
   /** Direcciones de las fotos de sus ofertas */
   fotos?: string[]
 }

@@ -20,7 +20,7 @@ from decimal import Decimal
 from django.db import transaction
 
 from . import geocodificar
-from .constantes import COMUNAS_VALIDAS, Estado, OrigenUbicacion, dentro_del_bbox, telefono_valido
+from .constantes import COMUNAS_VALIDAS, Estado, OrigenUbicacion, dentro_del_bbox, normalizar_red, telefono_valido
 from .models import Pyme
 from .servicios import registrar
 
@@ -82,6 +82,25 @@ def canales(texto: str) -> list[str]:
     return r
 
 
+def enlaces(texto: str) -> dict[str, str]:
+    """«instagram.com/x; facebook.com/y; sitio.cl» → {'ig': 'https://www.instagram.com/x', 'fb': …, 'web': …}.
+    Si una red aparece dos veces se queda la primera; lo que no se pueda interpretar se omite."""
+    r = {}
+    for parte in re.split(r'[;,\s]+', texto or ''):
+        p = parte.strip()
+        if not p or p in ('—', '-', '–'):
+            continue
+        low = p.lower()
+        tipo = 'ig' if ('instagram' in low or low.startswith('@')) else 'fb' if ('facebook' in low or 'fb.com' in low) else 'web'
+        if tipo in r:
+            continue
+        try:
+            r[tipo] = normalizar_red(tipo, p)
+        except ValueError:
+            continue
+    return r
+
+
 def _descripcion(servicios: str) -> str:
     s = servicios.strip()
     if s and s[-1] not in '.!?':
@@ -117,6 +136,7 @@ class Fila:
     fecha: str
     observaciones: str
     avisos: list[str] = field(default_factory=list)  # problemas al interpretar la fila
+    enlaces: dict[str, str] = field(default_factory=dict)  # direcciones de sus redes y sitio web
 
 
 def leer(ruta) -> list[Fila]:
@@ -147,6 +167,7 @@ def leer(ruta) -> list[Fila]:
             referencia=_texto(d.get('Referencia de acceso rural')),
             telefonos=telefonos(tel_txt),
             canales=canales(_texto(d.get('Web / redes'))),
+            enlaces=enlaces(_texto(d.get('Web / redes'))),
             descripcion=_descripcion(_texto(d.get('Servicios / productos'))),
             estado_ubicacion=_texto(d.get('Estado de la ubicación')),
             origen_coordenada=_texto(d.get('Origen de la coordenada')),
@@ -227,6 +248,7 @@ def aplicar(plan: Plan) -> Pyme:
             email='',
             telefono=f.telefonos[0] if f.telefonos else '',
             canales_extra=f.canales,
+            enlaces=f.enlaces,
             previa_reserva=True,  # sin horario en el catálogo → «Atención previa reserva» (DEC-30)
             direccion=f.direccion[:300],
             comuna=f.comuna,
@@ -257,3 +279,30 @@ def aplicar(plan: Plan) -> Pyme:
                   ' '.join(partes))
         p.auditoria.filter(autor='Sistema').update(autor=AUTOR)
     return p
+
+
+def actualizar_redes(filas: list[Fila], aplicar: bool) -> list[tuple[Pyme, dict[str, str]]]:
+    """Trae las redes del catálogo a las fichas que ya están cargadas y todavía no las tienen.
+
+    No pisa lo que ya exista (por ejemplo lo que el negocio escribió en el formulario). Con `aplicar=False`
+    solo informa qué cambiaría."""
+    cambios = []
+    for f in filas:
+        if not f.enlaces:
+            continue
+        p = Pyme.objects.filter(ref_catalogo=f.ref).first()
+        if not p:
+            continue
+        nuevos = {k: v for k, v in f.enlaces.items() if not (p.enlaces or {}).get(k)}
+        if not nuevos:
+            continue
+        cambios.append((p, nuevos))
+        if aplicar:
+            with transaction.atomic():
+                p.enlaces = {**(p.enlaces or {}), **nuevos}
+                p.canales_extra = [*(c for c in p.canales_extra or [] if c not in nuevos), *nuevos]
+                p.save(update_fields=['enlaces', 'canales_extra', 'actualizada'])
+                accion = 'Redes importadas del catálogo oficial'
+                registrar(p, None, accion, ', '.join(f'{k}: {u}' for k, u in nuevos.items()))
+                p.auditoria.filter(autor='Sistema', accion=accion).update(autor=AUTOR)
+    return cambios

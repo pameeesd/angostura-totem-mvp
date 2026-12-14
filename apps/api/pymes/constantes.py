@@ -154,3 +154,36 @@ def precio_clp(v) -> int | None:
 # Fotos de las ofertas
 FOTO_MAX_BYTES = 5 * 1024 * 1024
 FOTOS_POR_OFERTA = 5
+
+
+# Redes y sitio web públicos de la ficha (todas opcionales)
+REDES = ('ig', 'fb', 'web')
+_HOSTS_RED = {'ig': ('instagram.com',), 'fb': ('facebook.com', 'fb.com', 'fb.me')}
+_USUARIO_IG = re.compile(r'^@?([A-Za-z0-9._]{1,30})$')
+_USUARIO_FB = re.compile(r'^@?([A-Za-z0-9.\-]{2,60})$')
+_HOST_RE = re.compile(r'^([a-z0-9-]+\.)+[a-z]{2,}$')
+
+
+def normalizar_red(tipo: str, texto: str) -> str:
+    """«@tienda», «instagram.com/tienda» o una URL completa → URL https limpia. Vacío → ''.
+
+    Lanza ValueError si no es una dirección válida de esa red (solo http/https; nada de `javascript:` ni similares).
+    """
+    from urllib.parse import urlsplit
+
+    t = (texto or '').strip()
+    if not t:
+        return ''
+    if tipo == 'ig' and (m := _USUARIO_IG.fullmatch(t)):
+        return f'https://www.instagram.com/{m[1]}'
+    if tipo == 'fb' and '.' not in t and '/' not in t and (m := _USUARIO_FB.fullmatch(t)):
+        return f'https://www.facebook.com/{m[1]}'
+    if '://' not in t:
+        t = 'https://' + t
+    u = urlsplit(t)
+    host = (u.hostname or '').lower().removeprefix('www.')
+    if u.scheme not in ('http', 'https') or not _HOST_RE.fullmatch(host) or u.username or u.password:
+        raise ValueError(t)
+    if tipo in _HOSTS_RED and not any(host == h or host.endswith('.' + h) for h in _HOSTS_RED[tipo]):
+        raise ValueError(t)
+    return f'https://{host}{u.path.rstrip("/")}' + (f'?{u.query}' if u.query and tipo == 'fb' else '')

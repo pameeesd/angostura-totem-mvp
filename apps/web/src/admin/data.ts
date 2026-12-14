@@ -57,6 +57,8 @@ export interface Request {
   email: string
   phone: string
   whatsapp: string
+  /** Redes y sitio web que informó el negocio (opcionales) */
+  links?: Partial<Record<'ig' | 'fb' | 'web', string>>
   offers: OfferRow[]
   hours: { days: string; from: string; to: string; byReservation: boolean } | null
   address: string

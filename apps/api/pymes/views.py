@@ -54,6 +54,18 @@ class CatalogoView(Publica):
         return r
 
 
+class CatalogoFichaView(Publica):
+    """GET /api/v1/catalogo/<id>/ — una ficha PUBLICADA (la página que abre el QR del tótem en el celular)."""
+
+    def get(self, request, pk):
+        p = get_object_or_404(
+            Pyme.objects.publicadas().select_related('categoria').prefetch_related('ofertas__fotos'), pk=pk,
+        )
+        r = Response(CatalogoSerializer(p).data)
+        r['Cache-Control'] = 'no-cache'
+        return r
+
+
 class CategoriasView(Publica):
     def get(self, request):
         return Response(CategoriaSerializer(Categoria.objects.all(), many=True).data)

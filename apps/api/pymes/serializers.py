@@ -13,7 +13,8 @@ from rest_framework import serializers
 
 from . import almacen, correos
 from .constantes import (
-    COMUNAS, FOTOS_POR_OFERTA, DIAS_CORTO, Dias, Rubro, dentro_del_bbox, formatear_rut, precio_clp, rut_valido, telefono_valido,
+    COMUNAS, FOTOS_POR_OFERTA, DIAS_CORTO, Dias, REDES, Rubro, dentro_del_bbox, formatear_rut, normalizar_red, precio_clp, rut_valido,
+    telefono_valido,
 )
 from .models import Categoria, Foto, Oferta, Pyme
 from .servicios import categoria_sugerida, crear_ofertas, registrar
@@ -59,12 +60,17 @@ class CatalogoSerializer(serializers.ModelSerializer):
     tel = serializers.SerializerMethodField()
     precio = serializers.SerializerMethodField()
     desc = serializers.SerializerMethodField()
+    wsp = serializers.SerializerMethodField()
     redes = serializers.SerializerMethodField()
+    links = serializers.SerializerMethodField()
     fotos = serializers.SerializerMethodField()
 
     class Meta:
         model = Pyme
-        fields = ['id', 'cat', 'lat', 'lng', 'comuna', 'name', 'horario', 'tel', 'precio', 'desc', 'dir', 'redes', 'fotos']
+        fields = [
+            'id', 'cat', 'lat', 'lng', 'comuna', 'name', 'horario', 'tel', 'wsp', 'precio', 'desc', 'dir', 'redes', 'links',
+            'fotos',
+        ]
 
     def get_horario(self, p: Pyme):
         """None = el tótem muestra «Atención previa reserva» (DEC-30)."""
@@ -97,13 +103,20 @@ class CatalogoSerializer(serializers.ModelSerializer):
     def get_fotos(self, p: Pyme):
         return [foto_json(f)['url'] for o in p.ofertas.all() for f in o.fotos.all()]
 
+    def get_wsp(self, p: Pyme):
+        return p.whatsapp or None
+
+    def get_links(self, p: Pyme):
+        """Enlaces de las redes y del sitio web (solo los que tienen dirección)."""
+        return {k: v for k, v in (p.enlaces or {}).items() if k in REDES and v}
+
     def get_redes(self, p: Pyme):
         r = []
         if p.telefono:
             r.append('tel')
         if p.whatsapp:
             r.append('wsp')
-        for c in p.canales_extra or []:
+        for c in [*(p.canales_extra or []), *self.get_links(p)]:
             if c in CANALES and c not in r:
                 r.append(c)
         return r
@@ -149,6 +162,9 @@ class SolicitudEntradaSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     phone = serializers.CharField(max_length=25, required=False, allow_blank=True, default='')
     whatsapp = serializers.CharField(max_length=25, required=False, allow_blank=True, default='')
+    instagram = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    facebook = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    website = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
     offers = OfertaEntradaSerializer(many=True)
     days = serializers.ChoiceField(choices=Dias.choices)
     desde = serializers.TimeField()  # llega como «from» (palabra reservada en Python)
@@ -189,6 +205,21 @@ class SolicitudEntradaSerializer(serializers.Serializer):
         return v.strip()
 
     validate_whatsapp = validate_phone
+
+    def _red(self, tipo, v):
+        try:
+            return normalizar_red(tipo, v)
+        except ValueError:
+            raise serializers.ValidationError('La dirección no es válida.')
+
+    def validate_instagram(self, v):
+        return self._red('ig', v)
+
+    def validate_facebook(self, v):
+        return self._red('fb', v)
+
+    def validate_website(self, v):
+        return self._red('web', v)
 
     def validate_offers(self, v):
         if len(v) < 3:
@@ -231,6 +262,7 @@ class SolicitudEntradaSerializer(serializers.Serializer):
         return dict(
             nombre=d['name'], rubro=d['rubro'], rut=d['rut'],
             telefono=d['phone'], whatsapp=d['whatsapp'],
+            enlaces={k: u for k, u in (('ig', d['instagram']), ('fb', d['facebook']), ('web', d['website'])) if u},
             dias=d['days'], hora_desde=d['desde'], hora_hasta=d['hasta'], previa_reserva=d['byReservation'],
             direccion=d['address'].strip(), comuna=d['comuna'], lat=q(d['lat']), lng=q(d['lng']),
             descripcion_es=d['description'].strip(), descripcion_desde_ia=d['descFromAi'],
@@ -263,6 +295,8 @@ def formulario_de(p: Pyme) -> dict:
     return {
         'name': p.nombre, 'rubro': p.rubro, 'rut': p.rut, 'email': p.email,
         'phone': p.telefono, 'whatsapp': p.whatsapp,
+        'instagram': (p.enlaces or {}).get('ig', ''), 'facebook': (p.enlaces or {}).get('fb', ''),
+        'website': (p.enlaces or {}).get('web', ''),
         'offers': [
             {'id': str(o.id), 'kind': o.tipo, 'name': o.nombre, 'price': f'$ {_miles(o.precio_clp, ".")}',
              'duration': o.duracion, 'photos': [foto_json(f) for f in o.fotos.all()]}
@@ -295,6 +329,7 @@ class SolicitudAdminSerializer(serializers.ModelSerializer):
     categoria = serializers.CharField(source='categoria_id', allow_null=True)
     categoriaSugerida = serializers.SerializerMethodField()
     phone = serializers.CharField(source='telefono')
+    links = serializers.SerializerMethodField()
     offers = serializers.SerializerMethodField()
     hours = serializers.SerializerMethodField()
     address = serializers.CharField(source='direccion')
@@ -317,13 +352,16 @@ class SolicitudAdminSerializer(serializers.ModelSerializer):
         model = Pyme
         fields = [
             'id', 'code', 'status', 'createdAt', 'name', 'rubro', 'rubroId', 'categoria', 'categoriaSugerida',
-            'rut', 'email', 'phone', 'whatsapp', 'offers', 'hours', 'address', 'comuna', 'lat', 'lng',
+            'rut', 'email', 'phone', 'whatsapp', 'links', 'offers', 'hours', 'address', 'comuna', 'lat', 'lng',
             'locationSource', 'locationSourceLabel', 'locationDetail', 'catalogRef', 'description', 'descriptionEn', 'descFromAi', 'checks', 'observation', 'rejection', 'audit',
             'corregida',
         ]
 
     def get_categoriaSugerida(self, p):
         return categoria_sugerida(p)
+
+    def get_links(self, p):
+        return {k: v for k, v in (p.enlaces or {}).items() if k in REDES and v}
 
     def get_offers(self, p):
         return [

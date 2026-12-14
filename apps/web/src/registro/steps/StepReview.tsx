@@ -48,6 +48,14 @@ export default function StepReview({ form, onEdit }: { form: FormData; onEdit: (
         <span className="small">{t('rvEmailNote')}</span>
         {form.phone && <span style={{ marginTop: 8 }}>{t('rvPhone')}: {form.phone}</span>}
         {form.whatsapp && <span>{t('rvWsp')}: {form.whatsapp}</span>}
+        {(form.instagram || form.facebook || form.website) && (
+          <>
+            <b style={{ marginTop: 8 }}>{t('rvSocial')}</b>
+            {form.instagram && <span>Instagram: {form.instagram}</span>}
+            {form.facebook && <span>Facebook: {form.facebook}</span>}
+            {form.website && <span>{t('fWebsite')}: {form.website}</span>}
+          </>
+        )}
       </Card>
 
       <Card title={t('rvOffers', { n: form.offers.length })} step={3} onEdit={onEdit}>

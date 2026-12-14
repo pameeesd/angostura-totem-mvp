@@ -25,6 +25,10 @@ export interface FormData {
   email: string
   phone: string
   whatsapp: string
+  /** Redes y sitio web: opcionales; se aceptan @usuario, dominio o enlace completo */
+  instagram: string
+  facebook: string
+  website: string
   offers: Offer[]
   days: DaysId
   from: string
@@ -59,6 +63,9 @@ export const initialForm = (): FormData => ({
   email: '',
   phone: '',
   whatsapp: '',
+  instagram: '',
+  facebook: '',
+  website: '',
   offers: [newOffer(), newOffer(), newOffer('servicio')],
   days: 'tue-sun',
   from: '10:00',

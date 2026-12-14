@@ -2,12 +2,9 @@ import { useEffect, useRef } from 'react'
 import { catById, pinUrl } from '../data/categories'
 import type { Place } from '../data/places'
 import ChannelIcons from './ChannelIcons'
+import { fichaUrl, useQrSvg } from './RegistroQr'
 import { useI18n } from '../i18n'
 import './PlaceSheet.css'
-
-// QR ilustrativo: en producción se genera con el enlace real de la ficha
-const QR_PATH =
-  'M0 0h7v7H0zM2 2v3h3V2zM22 0h7v7h-7zM24 2v3h3V2zM0 22h7v7H0zM2 24v3h3v-3zM9 1h2v2H9zM13 0h2v4h-2zM17 2h3v2h-3zM9 5h3v2H9zM14 6h2v3h-2zM18 6h2v2h-2zM1 9h3v2H1zM6 9h4v2H6zM12 10h3v2h-3zM17 9h2v4h-2zM21 9h3v2h-3zM26 9h3v3h-3zM0 13h2v3H0zM4 12h3v2H4zM9 13h2v4H9zM13 14h3v2h-3zM20 13h4v2h-4zM25 14h2v3h-2zM3 16h4v2H3zM12 18h2v3h-2zM16 17h3v2h-3zM21 17h2v4h-2zM24 19h5v2h-5zM9 20h2v2H9zM15 21h4v2h-4zM9 24h3v2H9zM14 25h2v4h-2zM18 24h3v2h-3zM23 23h3v3h-3zM9 27h3v2H9zM18 27h4v2h-4zM26 27h3v2h-3z'
 
 /** Panel lateral derecho con la ficha del lugar (guía táctil §6.4). */
 export default function PlaceSheet({ place, onClose }: { place: Place | null; onClose: () => void }) {
@@ -18,6 +15,8 @@ export default function PlaceSheet({ place, onClose }: { place: Place | null; on
   if (place) last.current = place
   const p = place ?? last.current
   const cat = p ? catById(p.cat) : null
+  // QR real: lleva a la ficha en el celular. Sin id (datos de demostración) no hay página a la que apuntar.
+  const qr = useQrSvg(p?.id !== undefined ? fichaUrl(p.id) : '')
 
   useEffect(() => {
     if (place) bodyRef.current?.scrollTo({ top: 0 })
@@ -60,18 +59,18 @@ export default function PlaceSheet({ place, onClose }: { place: Place | null; on
               <div className="f-cell wide">
                 <small>{t('fContacto')}</small>
                 <b>{p.tel ?? t('fSinTel')}</b>
-                <ChannelIcons redes={p.redes} />
+                <ChannelIcons redes={p.redes} links={p.links} />
               </div>
             </div>
+            {p.id !== undefined && qr && (
             <div className="f-qr">
-              <div className="code" aria-hidden="true">
-                <svg viewBox="0 0 29 29" shapeRendering="crispEdges"><path fill="#0f2a3d" d={QR_PATH} /></svg>
-              </div>
+              <div className="code" aria-hidden="true" dangerouslySetInnerHTML={{ __html: qr }} />
               <p>
                 {t('fQr1')}
                 <span>{t('fQr2')}</span>
               </p>
             </div>
+            )}
           </div>
         </>
       )}

@@ -71,7 +71,11 @@
 .prow .pc { justify-self: start; padding: 7px 16px; border-radius: 999px; border: 2px solid var(--c); color: var(--c); font: 700 20px var(--font-title); white-space: nowrap; }
 .prow .pd { display: flex; align-items: center; gap: 8px; font: 500 21px/1.35 var(--font-body); color: var(--ink-soft); }
 .prow .pd svg { width: 22px; height: 22px; flex: none; color: #e2581e; }
-.prow .picons { margin-top: 0; }
+.prow .picons { margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 6px; align-items: flex-start; min-width: 0; padding: 10px 0; }
+.prow .picon { padding: 3px 14px 3px 3px; gap: 8px; }
+.prow .picon i { width: 34px; height: 34px; }
+.prow .picon svg { width: 18px; height: 18px; }
+.prow .picon b { font-size: 18px; }
 .prow .go { justify-self: end; width: 48px; height: 48px; border-radius: 50%; background: var(--action); color: var(--white); display: grid; place-items: center; }
 .prow .go svg { width: 24px; height: 24px; }
 .pempty { padding: 56px 36px; text-align: center; font: 600 22px var(--font-body); color: var(--ink-soft); }

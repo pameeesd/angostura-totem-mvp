@@ -25,6 +25,20 @@ export default function StepContact({ form, set, errors, show }: StepProps) {
           {(p) => <TextInput {...p} type="tel" inputMode="tel" value={form.whatsapp} placeholder={t('phonePh')} onChange={(e) => set({ whatsapp: e.target.value })} />}
         </Field>
       </section>
+
+      <section className="step-section">
+        <h2>{t('socialTitle')}</h2>
+        <p>{t('socialText')}</p>
+        <Field label={t('fInstagram')} error={err('instagram')} hint={t('redHint')}>
+          {(p) => <TextInput {...p} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={form.instagram} placeholder={t('instagramPh')} onChange={(e) => set({ instagram: e.target.value })} />}
+        </Field>
+        <Field label={t('fFacebook')} error={err('facebook')}>
+          {(p) => <TextInput {...p} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={form.facebook} placeholder={t('facebookPh')} onChange={(e) => set({ facebook: e.target.value })} />}
+        </Field>
+        <Field label={t('fWebsite')} error={err('website')}>
+          {(p) => <TextInput {...p} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={form.website} placeholder={t('websitePh')} onChange={(e) => set({ website: e.target.value })} />}
+        </Field>
+      </section>
     </>
   )
 }

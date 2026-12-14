@@ -1,4 +1,6 @@
-.picons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.picons span { width: 46px; height: 46px; border-radius: 50%; background: #eef5f9; color: var(--ink); display: grid; place-items: center; }
-.picons svg { width: 22px; height: 22px; }
+.picons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.picon { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 4px 18px 4px 4px; border-radius: 999px; background: #eef5f9; color: var(--ink); }
+.picon i { width: 46px; height: 46px; border-radius: 50%; background: #dcebf3; display: grid; place-items: center; flex: none; }
+.picon svg { width: 22px; height: 22px; }
+.picon b { font: 600 20px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picons em { font: 500 20px var(--font-body); color: #5d7889; font-style: normal; }

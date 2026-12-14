@@ -11,11 +11,15 @@ const origen = (esLocal && (import.meta.env.VITE_LAN_ORIGIN as string | undefine
 export const REGISTRO_URL =
   (import.meta.env.VITE_REGISTRO_URL as string | undefined)?.trim() || `${origen}${import.meta.env.BASE_URL.replace(/\/$/, '')}/registro`
 
+/** Página de una ficha para el celular (la que abre el QR de la ficha del tótem). */
+export const fichaUrl = (id: number) => `${origen}${import.meta.env.BASE_URL.replace(/\/$/, '')}/lugar/${id}`
+
 /** Código QR real (SVG) del formulario de registro. */
 export function useQrSvg(url: string) {
   const [svg, setSvg] = useState('')
   useEffect(() => {
     let alive = true
+    if (!url) { setSvg(''); return }
     QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0f2a3d', light: '#ffffff' } })
       .then((s) => { if (alive) setSvg(s) })
       .catch(() => { if (alive) setSvg('') })
