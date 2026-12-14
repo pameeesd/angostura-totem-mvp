@@ -2,7 +2,7 @@
 
 Sistema turístico del Centro de Visitantes Angostura (Quilaco y Santa Bárbara):
 
-- **Tótem táctil** (`/`): mapa interactivo, catálogo de pymes, fichas y asistente Kivar. Pantalla horizontal 16:9 de 43".
+- **Tótem táctil** (`/`): mapa interactivo, catálogo de pymes, fichas y asistente Quibar. Pantalla horizontal 16:9 de 43".
 - **Formulario de registro de pymes** (`/registro`): se abre desde cualquier dispositivo (QR o enlace), en español e inglés.
 - **Panel del guía** (`/admin`): bandeja de solicitudes, revisión y dictamen (aprobar, observar, rechazar), edición directa e historial.
 - **API** (`apps/api`): Django 5 + DRF + PostgreSQL. Puesta en marcha y endpoints en [`apps/api/README.md`](apps/api/README.md).

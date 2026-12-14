@@ -1,6 +1,6 @@
 import { WARN_S } from '../hooks/useIdle'
 import { useI18n } from '../i18n'
-import avatar from '../assets/assistant/kivar-avatar.webp'
+import avatar from '../assets/assistant/quibar-avatar.webp'
 import './IdleWarning.css'
 
 const RING = 2 * Math.PI * 86

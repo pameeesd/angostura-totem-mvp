@@ -5,10 +5,10 @@ import './Reposo.css'
 
 const BG_ORDER = ['kayak', 'angostura', 'bosque', 'cordillera', 'lago-angostura']
 const BG_MS = 8000 // cada fondo ~8 s
-const KIVAR_FRAME_MS = 170
+const QUIBAR_FRAME_MS = 170
 
 const bgModules = import.meta.glob('../backgrounds/reposo/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-const frameModules = import.meta.glob('../assets/illustrations/kivar-sit-loop/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const frameModules = import.meta.glob('../assets/illustrations/quibar-sit-loop/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 
 const bgs = BG_ORDER.map((n) => bgModules[`../backgrounds/reposo/${n}.webp`])
 const frames = Object.keys(frameModules).sort().map((k) => frameModules[k])
@@ -20,7 +20,7 @@ export default function Reposo({ onEnter }: { onEnter: () => void }) {
 
   useEffect(() => {
     const a = window.setInterval(() => setBg((i) => (i + 1) % bgs.length), BG_MS)
-    const b = window.setInterval(() => setFrame((i) => (i + 1) % frames.length), KIVAR_FRAME_MS)
+    const b = window.setInterval(() => setFrame((i) => (i + 1) % frames.length), QUIBAR_FRAME_MS)
     return () => {
       window.clearInterval(a)
       window.clearInterval(b)
@@ -41,9 +41,9 @@ export default function Reposo({ onEnter }: { onEnter: () => void }) {
           {t('discover2')}
         </span>
       </div>
-      <div className="r-kivar">
+      <div className="r-quibar">
         {frames.map((src, i) => (
-          <img key={src} src={src} alt={i === 0 ? 'Kivar sentado en una banca' : ''} className={i === frame ? 'on' : ''} />
+          <img key={src} src={src} alt={i === 0 ? 'Quibar sentado en una banca' : ''} className={i === frame ? 'on' : ''} />
         ))}
       </div>
     </div>

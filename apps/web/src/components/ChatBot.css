@@ -30,7 +30,7 @@
   max-width: 420px;
   transition: max-width 0.35s ease, opacity 0.2s ease;
 }
-/* Con la ficha abierta: burbuja circular solo con la foto de Kivar, sobre el panel */
+/* Con la ficha abierta: burbuja circular solo con la foto de Quibar, sobre el panel */
 .chat.mini { padding: 8px; gap: 0; z-index: 28; }
 .chat.mini span { max-width: 0; opacity: 0; }
 .chat .avatar {

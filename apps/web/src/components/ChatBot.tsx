@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CATS, catById, pinUrl, type Category, type CatId } from '../data/categories'
 import { useCatalog } from '../data/catalog'
 import { useI18n } from '../i18n'
-import avatar from '../assets/assistant/kivar-avatar.webp'
+import avatar from '../assets/assistant/quibar-avatar.webp'
 import './ChatBot.css'
 
 type Step = { t: 'hello' } | { t: 'cat'; cat: Exclude<CatId, 'all'> } | { t: 'place'; name: string }
@@ -18,7 +18,7 @@ interface Item {
 interface Props {
   /** Cambia al reiniciar la sesión: se borra la conversación y se cierra el chat */
   session: number
-  /** Hay una ficha abierta: la burbuja se reduce a la foto de Kivar */
+  /** Hay una ficha abierta: la burbuja se reduce a la foto de Quibar */
   fichaOpen: boolean
   /** Teclado en pantalla abierto: la burbuja se oculta (quedaría sobre las teclas) */
   kbOpen: boolean
@@ -27,7 +27,7 @@ interface Props {
 }
 
 /**
- * Asistente Kivar: solo opciones táctiles, sin texto libre (DEC-21). Las opciones salen del catálogo
+ * Asistente Quibar: solo opciones táctiles, sin texto libre (DEC-21). Las opciones salen del catálogo
  * publicado (DEC-31): categoría → lugares → ver en el mapa.
  */
 export default function ChatBot({ session, fichaOpen, kbOpen, onPickCat, onShowPlace }: Props) {
@@ -54,7 +54,7 @@ export default function ChatBot({ session, fichaOpen, kbOpen, onPickCat, onShowP
     onPickCat('all')
   }
 
-  // Se muestra desde el INICIO del último mensaje de Kivar, para leer la pregunta antes de las opciones
+  // Se muestra desde el INICIO del último mensaje de Quibar, para leer la pregunta antes de las opciones
   useLayoutEffect(() => {
     const body = bodyRef.current
     if (!body || !open) return

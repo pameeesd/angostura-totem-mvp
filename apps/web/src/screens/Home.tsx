@@ -16,7 +16,7 @@ import type { CatId } from '../data/categories'
 import sun from '../assets/illustrations/sun-glasses.png'
 import birds from '../assets/illustrations/birds-flock.webp'
 import grass from '../assets/illustrations/pasto-colina.webp'
-import kivar from '../assets/illustrations/kivar-full.webp'
+import quibar from '../assets/illustrations/quibar-full.webp'
 import './Home.css'
 
 interface Props {
@@ -130,8 +130,8 @@ export default function Home({ activeCat, onSetCat, selectedKey, onSelectKey, qu
               onGoList={goList}
             />
             <CategoryChips active={activeCat} onSelect={setCat} />
-            <div className="kivar-shadow" />
-            <img className="kivar" src={kivar} alt="Kivar, guía de Angostura" />
+            <div className="quibar-shadow" />
+            <img className="quibar" src={quibar} alt="Quibar, guía de Angostura" />
             <div className="grass-front" style={{ backgroundImage: `url(${grass})` }} />
           </section>
           <ParkSection />

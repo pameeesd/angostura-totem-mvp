@@ -43,11 +43,11 @@ Esta guía concreta y amplía el *Contrato de diseño para la interfaz táctil* 
 │                                                                      │
 │ Filtros      ┌────────── Mapa (marco de vidrio) ──────────┐   Sol    │
 │ (columna)    │  silueta Quilaco + Santa Bárbara            │          │
-│              │  pines · «Usted está aquí»            [3D]  │  Kivar   │
+│              │  pines · «Usted está aquí»            [3D]  │  Quibar   │
 │              │                                       [ + ] │          │
 │              │                                       [ − ] │          │
 │              │                                       [ ◎ ] │          │
-│              └─────────────────────────────────────────────┘ [Kivar 💬]│ ← fijo
+│              └─────────────────────────────────────────────┘ [Quibar 💬]│ ← fijo
 └──────────────────────────────────────────────────────────────────────┘
         ↓ scroll: «¡Ven a disfrutar nuestro parque!» → «Detalles Pymes»
 ```
@@ -57,9 +57,9 @@ Esta guía concreta y amplía el *Contrato de diseño para la interfaz táctil* 
 | Barra superior (fija) | Logo, selector ES/EN arriba a la izquierda (DEC-25), píldora «¿Eres Pyme?» con QR arriba a la derecha | Permanece visible al hacer scroll; aparece una franja difuminada para mantener la lectura |
 | Columna izquierda | 8 filtros por categoría | Se desplaza con la sección del mapa |
 | Centro | Mapa recortado a la silueta de las comunas, dentro de un marco | El mapa nunca se sale del marco al hacer zoom |
-| Derecha | Kivar (ilustración) y sol | Decorativos, se desplazan con la sección |
+| Derecha | Quibar (ilustración) y sol | Decorativos, se desplazan con la sección |
 | Panel lateral derecho | Ficha del lugar | Entra deslizando; queda a 24 px del marco del mapa |
-| Esquina inferior derecha (fija) | Pop-up «¿Te puedo dar una sugerencia?» | Se reduce a burbuja con la foto de Kivar cuando hay una ficha abierta |
+| Esquina inferior derecha (fija) | Pop-up «¿Te puedo dar una sugerencia?» | Se reduce a burbuja con la foto de Quibar cuando hay una ficha abierta |
 | Inferior central | Teclado en pantalla | Solo aparece al tocar el buscador |
 
 Las acciones frecuentes (filtros, mapa, ficha, chat) quedan entre 180 y 1020 px de alto, dentro del alcance cómodo de una persona de pie frente al podio.
@@ -83,7 +83,7 @@ Todas las medidas están sobre el lienzo de 1920 × 1080 (multiplicar por 0,5 pa
 | Botón secundario o ícono | ≥ 48 × 48 px | **48 × 48 px** (hardware.md §5.2) |
 | Separación entre elementos tocables | 10–16 px | **8–12 px** como mínimo |
 
-Ningún objetivo táctil debe quedar tapado por otro elemento fijo. Por ejemplo, el pop-up de Kivar se oculta mientras el teclado está abierto.
+Ningún objetivo táctil debe quedar tapado por otro elemento fijo. Por ejemplo, el pop-up de Quibar se oculta mientras el teclado está abierto.
 
 ---
 
@@ -103,7 +103,7 @@ Ningún objetivo táctil debe quedar tapado por otro elemento fijo. Por ejemplo,
 ## 6. Componentes y comportamiento
 
 ### 6.1 Pantalla de reposo
-- El tótem arranca y vuelve a esta pantalla. Fondos fotográficos que se funden cada ~8 s, atenuados con una máscara para destacar a Kivar y el botón.
+- El tótem arranca y vuelve a esta pantalla. Fondos fotográficos que se funden cada ~8 s, atenuados con una máscara para destacar a Quibar y el botón.
 - Tocar **cualquier parte** entra al mapa; el botón circular «Descubrir Angostura» es la invitación visual.
 
 ### 6.2 Filtros por categoría
@@ -132,10 +132,10 @@ Ningún objetivo táctil debe quedar tapado por otro elemento fijo. Por ejemplo,
 - Al abrirse, sube el buscador bajo la barra superior para que los resultados queden visibles sobre el teclado (hardware.md §5.3).
 - Se cierra con «Listo», con el botón de cerrar, al tocar fuera o por inactividad.
 
-### 6.7 Asistente Kivar (chat guiado)
+### 6.7 Asistente Quibar (chat guiado)
 - **Solo opciones táctiles, sin texto libre ni teclado** (DEC-21). Las opciones salen del catálogo publicado (DEC-31): categoría → lugares → ver en el mapa.
 - Al elegir un lugar, el chat se minimiza, la página vuelve al mapa y se abre la ficha. La conversación se conserva hasta «Empezar de nuevo» o la inactividad.
-- El chat siempre se muestra desde el **inicio del último mensaje de Kivar**, para leer la pregunta antes de las opciones.
+- El chat siempre se muestra desde el **inicio del último mensaje de Quibar**, para leer la pregunta antes de las opciones.
 
 ### 6.8 Estados del sistema
 | Estado | Mensaje | Acción ofrecida |
@@ -189,12 +189,12 @@ Ningún objetivo táctil debe quedar tapado por otro elemento fijo. Por ejemplo,
 
 | Elemento | Animación | Motivo |
 |---|---|---|
-| Pop-up de Kivar | Pulso suave cada 5 s | Invitar a usar el asistente |
+| Pop-up de Quibar | Pulso suave cada 5 s | Invitar a usar el asistente |
 | Botón «Descubrir Angostura» | Respiración y halo | Invitar a tocar en el reposo |
-| Kivar sentado (reposo) | Pies balanceándose (8 fotogramas) | Dar vida sin distraer |
+| Quibar sentado (reposo) | Pies balanceándose (8 fotogramas) | Dar vida sin distraer |
 | «Usted está aquí» | Pulso de ubicación | Orientación |
 | Paneles (ficha, chat, teclado, avisos) | Entrada de 0,25–0,45 s | Mostrar de dónde viene cada panel |
-| Sol y Kivar de pie | **Sin animación** | Decisión de diseño: evitar distracción |
+| Sol y Quibar de pie | **Sin animación** | Decisión de diseño: evitar distracción |
 
 Las animaciones no transmiten información que no esté también en texto.
 

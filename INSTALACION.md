@@ -57,7 +57,7 @@ Se abre una **ventana aparte con la API** (no la cierres) y el navegador con el 
 
 | Página | Dirección | Qué probar |
 |---|---|---|
-| **Tótem** | http://localhost:5173/ | Mapa con los pines, listado de pymes, asistente Kivar |
+| **Tótem** | http://localhost:5173/ | Mapa con los pines, listado de pymes, asistente Quibar |
 | **Registro de pymes** | http://localhost:5173/registro | Enviar una solicitud de Santa Bárbara o Quilaco |
 | **Panel del guía** | http://localhost:5173/admin | Entrar con `guia@angostura.cl`, revisar y aprobar solicitudes |
 

@@ -6,7 +6,7 @@ import { CATS, catById, pinUrl, type CatId } from '../data/categories'
 import { COMUNA_STYLE, TOTEM } from '../data/places'
 import { useCatalog } from '../data/catalog'
 import { loadContorno, updateClip, type Contorno } from '../lib/mapClip'
-import avatar from '../assets/assistant/kivar-avatar.webp'
+import avatar from '../assets/assistant/quibar-avatar.webp'
 import './MapView.css'
 
 const KEY = (import.meta.env.VITE_MAPTILER_KEY as string | undefined)?.trim() // trim: un salto de línea pegado en Render invalida la clave

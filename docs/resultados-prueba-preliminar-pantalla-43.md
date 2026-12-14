@@ -66,7 +66,7 @@ La primera ficha tarda más (548 ms) que las siguientes (33–67 ms), que ya tie
 |---|---|
 | T1 *(DEC-34)* | Encontrar un lugar para comer en Quilaco y abrir su información |
 | T2 | Buscar la pyme de kayak escribiendo en el buscador y abrir su información |
-| T3 | Pedirle a Kivar una sugerencia de alojamiento y verla en el mapa |
+| T3 | Pedirle a Quibar una sugerencia de alojamiento y verla en el mapa |
 | T4 | Cambiar el idioma a inglés y decir cuánto cuestan las Termas del Bosque |
 | T5 | Acercar el mapa a la parte sur de Quilaco y volver a ver el mapa completo |
 
@@ -88,8 +88,8 @@ La primera ficha tarda más (548 ms) que las siguientes (33–67 ms), que ya tie
 | Código | Facilidad de uso (1–5) | Legibilidad (1–5) | Lo más fácil | Lo más difícil |
 |---|---|---|---|---|
 | P1 | 5 («con instrucciones de guía es muy sencillo») | 5 | Buscar por categorías | Darse cuenta de que se puede bajar (scroll) |
-| P2 | 5 | 5 | Pedir sugerencias a Kivar | Cambiar a inglés |
-| P3 | 4 | 5 | Pedir sugerencias a Kivar | Cambiar a inglés |
+| P2 | 5 | 5 | Pedir sugerencias a Quibar | Cambiar a inglés |
+| P3 | 4 | 5 | Pedir sugerencias a Quibar | Cambiar a inglés |
 | P4 | 5 | 5 | Explorar el mapa | Darse cuenta de que se puede bajar (scroll) |
 | P5 | 5 | 5 | Cambiar idioma | Scroll |
 | **Promedio** | **4,8** | **5,0** | | |
@@ -119,7 +119,7 @@ La primera ficha tarda más (548 ms) que las siguientes (33–67 ms), que ya tie
 | **H2** | El **selector de idioma no se reconoce** como tal («ES \| EN») | T4: P2 110 s, P3 120 s y preguntó si la píldora cambiaba el idioma; «lo más difícil» = cambiar a inglés (2/5) | 🟡 **Propuesta** pendiente de aprobación |
 | **H3** | **Quilaco y Santa Bárbara no se distinguen** sin conocer el mapa (se quitó la línea divisoria) | Observación de Pamela durante la prueba | 🟡 **Propuesta** pendiente de aprobación |
 | **H4** | El ícono **◎ no se entiende** como «volver al mapa completo» | T5: P1 usó «−» en vez de ◎ | 🟡 **Propuesta** pendiente de aprobación |
-| **H5** | Al abrir el chat, se mostraba **el final** de la conversación (el saludo quedaba arriba, fuera de vista) | Observación en T3 | ✅ **Corregido**: se muestra desde el inicio del último mensaje de Kivar |
+| **H5** | Al abrir el chat, se mostraba **el final** de la conversación (el saludo quedaba arriba, fuera de vista) | Observación en T3 | ✅ **Corregido**: se muestra desde el inicio del último mensaje de Quibar |
 | **H6** | **Arrastrar el mapa fuera de la silueta** (pero dentro del marco) no hacía nada | P2 | ✅ **Corregido**: el contenedor del mapa cubre todo el marco. Verificado con mouse: sin el arreglo no se mueve; con el arreglo sí |
 | **H7** | **Tocar un resultado con el teclado abierto** no abría la ficha, solo cerraba el teclado | P4 (venía de T1 con el filtro «Restaurantes» activo y abrió una pyme de otra categoría) | ✅ **Corregido**. Causa demostrada: el filtro del mapa seguía activo (de T1) y, al abrir una pyme de otra categoría desde la lista, la ficha se abría y se cerraba de inmediato; ahora el filtro se limpia. Verificado con mouse (antes: ficha cerrada; ahora: abierta). Además, por precaución, el teclado ahora se cierra al terminar el toque y no al empezarlo; **no se logró demostrar que eso fuera una causa** (con el comportamiento antiguo y sin filtro, la ficha sí se abría) |
 | **H8** | El **mapa 3D se rompe al moverlo** (corte en diagonal) | Dos capturas de Pamela | ✅ **Corregido**: la silueta se recorta contra el suelo visible antes de proyectarla (los vértices detrás de la cámara se proyectaban al revés) y la inclinación máxima baja de 70° a 60°. Prueba numérica: 88 de 88 lugares dentro del recorte (antes 57 de 88) |
