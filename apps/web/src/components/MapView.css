@@ -41,11 +41,11 @@
 /* Pines */
 .pin {
   position: relative;
-  width: 78px;
+  width: var(--pin-w, 78px); /* lo fija MapView según el zoom */
   transform-origin: 50% 100%;
   cursor: pointer;
-  transition: transform 0.25s, opacity 0.3s;
-  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
+  transition: transform 0.25s, opacity 0.3s, width 0.2s;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
 }
 .pin svg { display: block; width: 100%; height: auto; }
 .pin.hidden { opacity: 0; pointer-events: none; transform: scale(0.6); }

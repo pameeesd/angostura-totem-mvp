@@ -32,6 +32,11 @@ export interface MapHandle {
   flyTo: (lng: number, lat: number) => void
 }
 
+/** Ancho del pin (px): chico en la vista general, crece 14 px por nivel de zoom hasta el tamaño completo. */
+const PIN_PX_GENERAL = 40
+const PIN_PX_POR_ZOOM = 14
+const PIN_PX_MAX = 78
+
 const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSetCat, onPinClick, selected = null, onHome, onGoList }, ref) {
   const { t, lang } = useI18n()
   const { places: PLACES, loaded } = useCatalog()
@@ -122,7 +127,15 @@ const MapView = forwardRef<MapHandle, Props>(function MapView({ activeCat, onSet
             url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${encodeURIComponent(KEY)}`,
             tileSize: 256,
           })
-          map.setMinZoom(map.getZoom() - 0.25)
+          const zoomGeneral = map.getZoom()
+          map.setMinZoom(zoomGeneral - 0.25)
+          // Pines pequeños en la vista general (para que no se tapen al crecer el catálogo) que crecen al acercar
+          const tamanoPin = () => {
+            const px = PIN_PX_GENERAL + (map.getZoom() - zoomGeneral) * PIN_PX_POR_ZOOM
+            map.getContainer().style.setProperty('--pin-w', `${Math.round(Math.min(PIN_PX_MAX, Math.max(PIN_PX_GENERAL, px)))}px`)
+          }
+          map.on('zoom', tamanoPin)
+          tamanoPin()
           addHere(map)
           updateClip(map, c, targets())
           setReady(true) // los pines de las pymes los dibuja el efecto de más abajo
